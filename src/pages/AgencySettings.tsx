@@ -29,6 +29,7 @@ import { UserPlus, ShieldCheck, Shield, LayoutGrid, History, Plus, Pencil, Trash
 import { useXeroConnection, useConnectXero, useDisconnectXero } from "@/hooks/useXeroConnection";
 import { ColumnSchemaEditor } from "@/components/agency-settings/ColumnSchemaEditor";
 import { AgencyLogoUpload } from "@/components/agency-settings/AgencyLogoUpload";
+import { AgencyThemeSettings } from "@/components/agency-settings/AgencyThemeSettings";
 import {
   useAgencySchemas,
   useCreateSchema,
@@ -309,6 +310,8 @@ const AgencySettings = () => {
                 <>
                   <Separator className="my-2" />
                   <AgencyLogoUpload agency={agency} />
+                  <Separator className="my-2" />
+                  <AgencyThemeSettings agency={agency} />
                 </>
               )}
             </div>
