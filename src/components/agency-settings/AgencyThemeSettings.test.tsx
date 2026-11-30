@@ -21,6 +21,7 @@ const mocks = vi.hoisted(() => ({
   previewTheme: vi.fn(),
   mutate: vi.fn(),
   savedColors: null as unknown,
+  appliedColors: null as unknown,
 }));
 
 vi.mock("@/hooks/useBrandThemes", () => ({
@@ -28,7 +29,11 @@ vi.mock("@/hooks/useBrandThemes", () => ({
   useUpdateAgencyTheme: () => ({ mutate: mocks.mutate, isPending: false }),
 }));
 vi.mock("@/context/BrandThemeContext", () => ({
-  useBrandTheme: () => ({ previewTheme: mocks.previewTheme, savedColors: mocks.savedColors }),
+  useBrandTheme: () => ({
+    previewTheme: mocks.previewTheme,
+    savedColors: mocks.savedColors,
+    appliedColors: mocks.appliedColors ?? mocks.savedColors,
+  }),
 }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
@@ -46,6 +51,18 @@ describe("AgencyThemeSettings (#48)", () => {
     mocks.previewTheme.mockReset();
     mocks.mutate.mockReset();
     mocks.savedColors = FALLBACK_THEME_COLORS;
+    mocks.appliedColors = null;
+  });
+
+  it("starts Custom from the colours on screen, e.g. a previewed theme", () => {
+    // Like the real provider: a preview changes the colours on screen.
+    mocks.previewTheme.mockImplementation((colors: unknown) => {
+      mocks.appliedColors = colors;
+    });
+    render(<AgencyThemeSettings agency={agency()} />);
+    fireEvent.click(screen.getByRole("button", { name: /Enhance Management/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Custom/ }));
+    expect(screen.getByLabelText("Primary buttons and accents hex")).toHaveValue("#C99520");
   });
 
   it("lists active themes and Custom, but not retired ones the agency doesn't use", () => {

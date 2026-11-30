@@ -49,8 +49,7 @@ function Probe() {
   return null;
 }
 
-function renderProvider() {
-  const queryClient = new QueryClient();
+function renderProvider(queryClient = new QueryClient()) {
   const wrapper = ({ children }: { children: React.ReactNode }) => (
     <QueryClientProvider client={queryClient}>
       <BrandThemeProvider>{children}</BrandThemeProvider>
@@ -125,6 +124,19 @@ describe("BrandThemeProvider (#48)", () => {
 
     expect(localStorage.getItem(THEME_CACHE_KEY)).toBeNull();
     expect(primaryVar()).toBe(hexToHslString(FALLBACK_THEME_COLORS.primary));
+  });
+
+  it("refetches the agency and theme list on sign-in", () => {
+    // Themes were fetched while signed out, so the list came back empty.
+    state.themes = loaded([]);
+    const queryClient = new QueryClient();
+    const invalidate = vi.spyOn(queryClient, "invalidateQueries");
+    renderProvider(queryClient);
+
+    act(() => state.authCallback?.("SIGNED_IN"));
+
+    const keys = invalidate.mock.calls.map(([filters]) => filters?.queryKey);
+    expect(keys).toEqual(expect.arrayContaining([["brand-themes"], ["current-agency"]]));
   });
 
   it("removes the legacy laedit.brand-theme key", () => {

@@ -21,7 +21,7 @@ const sameColors = (a: ThemeColors, b: ThemeColors) => JSON.stringify(a) === JSO
 /** Appearance section of Agency settings (#48): pick a ready-made theme or set custom colours. */
 export function AgencyThemeSettings({ agency }: Props) {
   const { data: themes = [] } = useBrandThemes();
-  const { previewTheme, savedColors } = useBrandTheme();
+  const { previewTheme, savedColors, appliedColors } = useBrandTheme();
   const updateTheme = useUpdateAgencyTheme();
 
   const savedCustom = isThemeColors(agency.custom_theme) ? agency.custom_theme : null;
@@ -51,11 +51,13 @@ export function AgencyThemeSettings({ agency }: Props) {
   };
 
   const pickCustom = () => {
+    // Start from what's on screen (e.g. a theme being previewed), unless custom colours were already edited.
+    const start = custom ?? appliedColors;
     setPicked({ kind: "custom" });
-    setCustom(customColors);
+    setCustom(start);
     setCustomValid(true);
     setEditorKey((k) => k + 1);
-    previewTheme(customColors);
+    previewTheme(start);
   };
 
   const editCustom = (next: ThemeColors, valid: boolean) => {

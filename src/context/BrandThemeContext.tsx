@@ -103,6 +103,12 @@ export const BrandThemeProvider = ({ children }: { children: ReactNode }) => {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "SIGNED_IN") {
+        // Anything fetched while signed out (e.g. an empty theme list) is stale now.
+        queryClient.invalidateQueries({ queryKey: ["brand-themes"] });
+        queryClient.invalidateQueries({ queryKey: ["current-agency"] });
+        return;
+      }
       if (event !== "SIGNED_OUT") return;
       // The next person on this browser must not see the previous agency's colours.
       setPreview(null);
