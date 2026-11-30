@@ -17,29 +17,35 @@ export type Database = {
       agencies: {
         Row: {
           created_at: string | null
+          custom_theme: Json | null
           id: string
           is_active: boolean
           logo_url: string | null
           name: string
           owner_id: string | null
+          theme_id: string | null
           updated_at: string | null
         }
         Insert: {
           created_at?: string | null
+          custom_theme?: Json | null
           id?: string
           is_active?: boolean
           logo_url?: string | null
           name: string
           owner_id?: string | null
+          theme_id?: string | null
           updated_at?: string | null
         }
         Update: {
           created_at?: string | null
+          custom_theme?: Json | null
           id?: string
           is_active?: boolean
           logo_url?: string | null
           name?: string
           owner_id?: string | null
+          theme_id?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -48,6 +54,13 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agencies_theme_id_fkey"
+            columns: ["theme_id"]
+            isOneToOne: false
+            referencedRelation: "brand_themes"
             referencedColumns: ["id"]
           },
         ]
@@ -189,6 +202,42 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      brand_themes: {
+        Row: {
+          colors: Json
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          is_default: boolean
+          name: string
+          sort_order: number
+          updated_at: string | null
+        }
+        Insert: {
+          colors: Json
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name: string
+          sort_order?: number
+          updated_at?: string | null
+        }
+        Update: {
+          colors?: Json
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name?: string
+          sort_order?: number
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       campaigns: {
         Row: {
