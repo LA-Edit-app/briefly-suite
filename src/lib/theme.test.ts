@@ -91,6 +91,11 @@ describe("theme colours (#48)", () => {
     );
   });
 
+  it("contrastWarnings compares before rounding and shows the ratio rounded down (4.48:1 → 4.4)", () => {
+    const warnings = contrastWarnings({ ...ENHANCE, primary: "#777777", text: "#555555" });
+    expect(warnings).toContainEqual({ pair: "button text/primary", ratio: 4.4 });
+  });
+
   it("isThemeColors rejects missing keys and bad hex", () => {
     expect(isThemeColors(ENHANCE)).toBe(true);
     expect(isThemeColors({ ...ENHANCE, border: undefined })).toBe(false);

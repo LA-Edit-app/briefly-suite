@@ -180,8 +180,10 @@ export function contrastWarnings(colors: ThemeColors): Array<{ pair: string; rat
     ["button text/primary", buttonText(colors), colors.primary],
   ];
   return pairs
-    .map(([pair, a, b]) => ({ pair, ratio: Math.round(contrastRatio(a, b) * 10) / 10 }))
-    .filter((w) => w.ratio < MIN_CONTRAST);
+    .map(([pair, a, b]) => ({ pair, raw: contrastRatio(a, b) }))
+    .filter((w) => w.raw < MIN_CONTRAST)
+    // Rounded down for display, so a warning never shows "4.5:1".
+    .map(({ pair, raw }) => ({ pair, ratio: Math.floor(raw * 10) / 10 }));
 }
 
 export function resolveThemeColors(

@@ -57,9 +57,39 @@ describe("ThemeColorEditor (#48)", () => {
     expect(onChange).toHaveBeenLastCalledWith({ ...ENHANCE, border: "#DDDDDD" }, true);
   });
 
-  it("warns when text would be hard to read", () => {
+  it("warns when text would be hard to read, using the labels on screen", () => {
     render(<ThemeColorEditor value={{ ...ENHANCE, text: "#EEEEEE" }} onChange={vi.fn()} />);
-    expect(screen.getByRole("status")).toHaveTextContent("text/background");
+    const status = screen.getByRole("status");
+    expect(status).toHaveTextContent("Primary text and icons on Background may be hard to read");
+    expect(status).toHaveTextContent("Primary text and icons on Cards may be hard to read");
+    expect(status).not.toHaveTextContent("text/background");
+  });
+
+  it("names the button colour in the button-text warning", () => {
+    // Mid grey: neither white nor dark text reads well on it.
+    render(<ThemeColorEditor value={{ ...ENHANCE, primary: "#777777", text: "#555555" }} onChange={vi.fn()} />);
+    expect(screen.getByRole("status")).toHaveTextContent("Button text on Primary buttons and accents may be hard to read");
+  });
+
+  it("explains an invalid hex value next to the field", () => {
+    render(<ThemeColorEditor value={ENHANCE} onChange={vi.fn()} />);
+    const field = screen.getByLabelText("Primary buttons and accents hex");
+
+    fireEvent.change(field, { target: { value: "#12" } });
+
+    const message = screen.getByText("Use a 6-digit hex colour, like #C99520");
+    expect(field).toHaveAttribute("aria-describedby", message.id);
+  });
+
+  it("removes the message once the value is valid", () => {
+    render(<ThemeColorEditor value={ENHANCE} onChange={vi.fn()} />);
+    const field = screen.getByLabelText("Primary buttons and accents hex");
+
+    fireEvent.change(field, { target: { value: "#12" } });
+    fireEvent.change(field, { target: { value: "#C99521" } });
+
+    expect(screen.queryByText("Use a 6-digit hex colour, like #C99520")).toBeNull();
+    expect(field).not.toHaveAttribute("aria-describedby");
   });
 
   it("shows no warning for a readable theme", () => {
