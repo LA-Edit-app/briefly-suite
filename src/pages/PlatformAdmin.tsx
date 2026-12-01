@@ -2,7 +2,6 @@ import { useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { UsersTab } from "@/components/platform-admin/UsersTab";
-import { ThemesTab } from "@/components/platform-admin/ThemesTab";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +26,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from "@/components/ui/dialog";
-import { Building2, Users, ClipboardList, Search, ShieldCheck, Plus, Palette } from "lucide-react";
+import { Building2, Users, ClipboardList, Search, ShieldCheck, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useIsPlatformAdmin, useAllAgencies, useToggleAgencyStatus, useCreateAgency, type AgencyRow } from "@/hooks/usePlatformAdmin";
 import { useProfile } from "@/hooks/useDatabase";
@@ -47,8 +46,7 @@ export default function PlatformAdmin() {
   const createAgency = useCreateAgency();
 
   const [searchParams, setSearchParams] = useSearchParams();
-  const requestedTab = searchParams.get("tab");
-  const tab = requestedTab === "users" || requestedTab === "themes" ? requestedTab : "agencies";
+  const tab = searchParams.get("tab") === "users" ? "users" : "agencies";
   const [search, setSearch] = useState("");
   const [selectedAgency, setSelectedAgency] = useState<AgencyRow | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -109,7 +107,7 @@ export default function PlatformAdmin() {
 
         <Tabs
           value={tab}
-          onValueChange={(v) => setSearchParams(v === "agencies" ? {} : { tab: v }, { replace: true })}
+          onValueChange={(v) => setSearchParams(v === "users" ? { tab: "users" } : {}, { replace: true })}
         >
           <TabsList>
             <TabsTrigger value="agencies" className="gap-1.5">
@@ -117,9 +115,6 @@ export default function PlatformAdmin() {
             </TabsTrigger>
             <TabsTrigger value="users" className="gap-1.5">
               <Users className="w-3.5 h-3.5" /> Users
-            </TabsTrigger>
-            <TabsTrigger value="themes" className="gap-1.5">
-              <Palette className="w-3.5 h-3.5" /> Themes
             </TabsTrigger>
           </TabsList>
 
@@ -298,10 +293,6 @@ export default function PlatformAdmin() {
 
           <TabsContent value="users" className="mt-4">
             <UsersTab />
-          </TabsContent>
-
-          <TabsContent value="themes" className="mt-4">
-            <ThemesTab />
           </TabsContent>
         </Tabs>
       </div>

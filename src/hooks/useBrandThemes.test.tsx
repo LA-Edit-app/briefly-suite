@@ -3,15 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { hasEq, supabaseMock } from "@/test/supabaseMock";
-import { FALLBACK_THEME_COLORS, type BrandTheme } from "@/lib/theme";
-import {
-  useBrandThemeUsage,
-  useBrandThemes,
-  useSaveBrandTheme,
-  useSetBrandThemeActive,
-  useSetDefaultBrandTheme,
-  useUpdateAgencyTheme,
-} from "./useBrandThemes";
+import type { BrandTheme } from "@/lib/theme";
+import { useBrandThemes, useUpdateAgencyTheme } from "./useBrandThemes";
 
 vi.mock("@/integrations/supabase/client", async () => ({
   supabase: (await import("@/test/supabaseMock")).supabaseMock.client,
@@ -44,7 +37,7 @@ function setup() {
     <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   );
   const invalidatedKeys = () => invalidate.mock.calls.map(([filters]) => filters?.queryKey);
-  return { queryClient, wrapper, invalidatedKeys };
+  return { wrapper, invalidatedKeys };
 }
 
 describe("brand theme queries (#48)", () => {
@@ -60,42 +53,12 @@ describe("brand theme queries (#48)", () => {
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.map((t) => t.id)).toEqual(["e"]);
   });
-
-  it("useBrandThemeUsage counts agencies per theme", async () => {
-    supabaseMock.setResult("agencies", { data: [{ theme_id: "e" }, { theme_id: "e" }, { theme_id: null }] });
-    const { wrapper } = setup();
-    const { result } = renderHook(useBrandThemeUsage, { wrapper });
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data).toEqual({ e: 2 });
-  });
 });
 
-describe("brand theme mutations (#48)", () => {
+describe("useUpdateAgencyTheme (#48)", () => {
   beforeEach(() => supabaseMock.reset());
 
-  const cases: Array<[string, () => { mutateAsync: (args: never) => Promise<unknown> }, unknown, unknown[][]]> = [
-    ["useUpdateAgencyTheme", useUpdateAgencyTheme, { agencyId: "a1", themeId: "e", customTheme: null }, [["current-agency"]]],
-    [
-      "useSaveBrandTheme",
-      useSaveBrandTheme,
-      { name: "New", description: null, colors: ENHANCE, sort_order: 50 },
-      [["brand-themes"]],
-    ],
-    ["useSetDefaultBrandTheme", useSetDefaultBrandTheme, { id: "e" }, [["brand-themes"]]],
-    ["useSetBrandThemeActive", useSetBrandThemeActive, { id: "e", is_active: false }, [["brand-themes"]]],
-  ];
-
-  it.each(cases)("%s invalidates its queries", async (_name, useMutationHook, args, expectedKeys) => {
-    const { wrapper, invalidatedKeys } = setup();
-    const { result } = renderHook(useMutationHook, { wrapper });
-
-    await act(() => result.current.mutateAsync(args as never));
-
-    expect(invalidatedKeys()).toEqual(expect.arrayContaining(expectedKeys));
-  });
-
-  it("useUpdateAgencyTheme writes either a theme or custom colours to the agency", async () => {
+  it("writes either a theme or custom colours to the agency", async () => {
     const { wrapper } = setup();
     const { result } = renderHook(useUpdateAgencyTheme, { wrapper });
 
@@ -106,45 +69,12 @@ describe("brand theme mutations (#48)", () => {
     expect(hasEq(call!, "id", "a1")).toBe(true);
   });
 
-  it("useSaveBrandTheme inserts without an id and updates with one", async () => {
-    const { wrapper } = setup();
-    const { result } = renderHook(useSaveBrandTheme, { wrapper });
-    const theme = { name: "New", description: null, colors: ENHANCE, sort_order: 50 };
+  it("refreshes the agency after saving", async () => {
+    const { wrapper, invalidatedKeys } = setup();
+    const { result } = renderHook(useUpdateAgencyTheme, { wrapper });
 
-    await act(() => result.current.mutateAsync(theme));
-    await act(() => result.current.mutateAsync({ ...theme, id: "t1" }));
+    await act(() => result.current.mutateAsync({ agencyId: "a1", themeId: "e", customTheme: null }));
 
-    const [insert, update] = supabaseMock.calls.filter((c) => c.table === "brand_themes");
-    expect(insert.ops.map(([m]) => m)).toContain("insert");
-    expect(update.ops.map(([m]) => m)).toContain("update");
-    expect(hasEq(update, "id", "t1")).toBe(true);
-  });
-
-  it("useSetDefaultBrandTheme clears the old default before setting the new one", async () => {
-    const { wrapper } = setup();
-    const { result } = renderHook(useSetDefaultBrandTheme, { wrapper });
-
-    await act(() => result.current.mutateAsync({ id: "e" }));
-
-    const [clear, set] = supabaseMock.calls.filter((c) => c.table === "brand_themes");
-    expect(clear.ops).toContainEqual(["update", [{ is_default: false }]]);
-    expect(hasEq(clear, "is_default", true)).toBe(true);
-    expect(set.ops).toContainEqual(["update", [{ is_default: true, is_active: true }]]);
-    expect(hasEq(set, "id", "e")).toBe(true);
-  });
-
-  it("useSetBrandThemeActive refuses to retire the default theme", async () => {
-    const { queryClient, wrapper } = setup();
-    queryClient.setQueryData(["brand-themes"], [
-      themeRow({ id: "d", name: "LA Edit Violet", colors: FALLBACK_THEME_COLORS, is_default: true }),
-    ]);
-    const { result } = renderHook(useSetBrandThemeActive, { wrapper });
-
-    await act(() =>
-      expect(result.current.mutateAsync({ id: "d", is_active: false })).rejects.toThrow(
-        "The default theme can't be retired",
-      ),
-    );
-    expect(supabaseMock.calls.filter((c) => c.table === "brand_themes")).toHaveLength(0);
+    expect(invalidatedKeys()).toEqual(expect.arrayContaining([["current-agency"]]));
   });
 });

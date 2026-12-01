@@ -1,18 +1,20 @@
-import { cn } from "@/lib/utils";
-import { THEME_COLOR_KEYS, THEME_COLOR_LABELS, type ThemeColors } from "@/lib/theme";
+import { THEME_COLOR_LABELS, type ThemeColorKey, type ThemeColors } from "@/lib/theme";
 
-/** A strip of a theme's 6 colours (#48). */
-export function ThemeSwatches({ colors, size = "md" }: { colors: ThemeColors; size?: "sm" | "md" }) {
+/** The colours that tell themes apart, shown on each theme chip. */
+const CHIP_KEYS: ThemeColorKey[] = ["text", "primary", "selected_nav"];
+
+/** A small strip of a theme's main colours (#48). */
+export function ThemeSwatches({ colors }: { colors: ThemeColors }) {
   return (
-    <div className="flex overflow-hidden rounded-md border border-border" aria-hidden>
-      {THEME_COLOR_KEYS.map((key) => (
+    <span className="inline-flex overflow-hidden rounded border border-border" aria-hidden>
+      {CHIP_KEYS.map((key) => (
         <span
           key={key}
           title={THEME_COLOR_LABELS[key]}
-          className={cn(size === "sm" ? "h-4 w-4" : "h-6 w-6")}
+          className="h-3.5 w-2.5"
           style={{ backgroundColor: colors[key] }}
         />
       ))}
-    </div>
+    </span>
   );
 }

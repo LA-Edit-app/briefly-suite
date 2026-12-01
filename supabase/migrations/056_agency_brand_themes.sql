@@ -1,6 +1,6 @@
 -- ============================================================
 -- Migration 056: Agency colour themes (issue #48)
--- Ready-made themes live in brand_themes (managed by platform admins).
+-- Ready-made themes live in brand_themes (read-only in the app).
 -- Each agency either points at a ready-made theme (theme_id) or keeps
 -- its own 6 colours (custom_theme). Both NULL = the default theme.
 -- Re-runnable.
@@ -41,8 +41,9 @@ CREATE TRIGGER update_brand_themes_updated_at
   BEFORE UPDATE ON public.brand_themes
   FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
--- 3. RLS: everyone signed in can read themes (the picker needs them);
---    only platform admins can change them.
+-- 3. RLS: everyone signed in can read themes (the picker in Agency settings
+--    needs them). There is no write policy: the built-in list is changed
+--    only through migrations.
 ALTER TABLE public.brand_themes ENABLE ROW LEVEL SECURITY;
 
 DROP POLICY IF EXISTS "Authenticated can read brand themes" ON public.brand_themes;
@@ -51,10 +52,6 @@ CREATE POLICY "Authenticated can read brand themes" ON public.brand_themes
   USING (TRUE);
 
 DROP POLICY IF EXISTS "Platform admins manage brand themes" ON public.brand_themes;
-CREATE POLICY "Platform admins manage brand themes" ON public.brand_themes
-  FOR ALL TO authenticated
-  USING (public.is_platform_admin())
-  WITH CHECK (public.is_platform_admin());
 
 -- 4. The agency's choice
 ALTER TABLE public.agencies

@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { Check, Paintbrush } from "lucide-react";
+import { Paintbrush } from "lucide-react";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ThemeColorEditor } from "@/components/themes/ThemeColorEditor";
 import { ThemeSwatches } from "@/components/themes/ThemeSwatches";
@@ -16,7 +15,11 @@ type Props = {
   agency: { id: string; theme_id: string | null; custom_theme: unknown };
 };
 
-const sameColors = (a: ThemeColors, b: ThemeColors) => JSON.stringify(a) === JSON.stringify(b);
+const CHIP =
+  "inline-flex h-8 items-center gap-2 rounded-full border bg-card px-3 text-sm text-foreground transition-colors hover:border-primary";
+const CHIP_SELECTED = "border-2 border-primary";
+
+const sameColors =(a: ThemeColors, b: ThemeColors) => JSON.stringify(a) === JSON.stringify(b);
 
 /** Appearance section of Agency settings (#48): pick a ready-made theme or set custom colours. */
 export function AgencyThemeSettings({ agency }: Props) {
@@ -105,7 +108,7 @@ export function AgencyThemeSettings({ agency }: Props) {
         <p className="text-sm text-muted-foreground">Colours everyone in your agency sees.</p>
       </div>
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="flex flex-wrap gap-2">
         {visibleThemes.map((theme) => {
           const selected = selection?.kind === "theme" && selection.id === theme.id;
           return (
@@ -114,17 +117,11 @@ export function AgencyThemeSettings({ agency }: Props) {
               type="button"
               aria-pressed={selected}
               onClick={() => pickTheme(theme.id, theme.colors)}
-              className={cn(
-                "flex flex-col gap-2 rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary",
-                selected ? "border-primary ring-2 ring-ring" : "border-border",
-              )}
+              className={cn(CHIP, selected ? CHIP_SELECTED : "border-border")}
             >
               <ThemeSwatches colors={theme.colors} />
-              <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-                {theme.name}
-                {!theme.is_active && <Badge variant="secondary">Retired</Badge>}
-                {selected && <Check className="ml-auto h-4 w-4 text-primary" aria-hidden />}
-              </span>
+              {theme.name}
+              {!theme.is_active && <span className="text-xs text-muted-foreground">Retired</span>}
             </button>
           );
         })}
@@ -132,17 +129,10 @@ export function AgencyThemeSettings({ agency }: Props) {
           type="button"
           aria-pressed={selection?.kind === "custom"}
           onClick={pickCustom}
-          className={cn(
-            "flex flex-col gap-2 rounded-lg border bg-card p-3 text-left transition-colors hover:border-primary",
-            selection?.kind === "custom" ? "border-primary ring-2 ring-ring" : "border-border",
-          )}
+          className={cn(CHIP, selection?.kind === "custom" ? CHIP_SELECTED : "border-border")}
         >
-          <ThemeSwatches colors={customColors} />
-          <span className="flex items-center gap-2 text-sm font-medium text-foreground">
-            <Paintbrush className="h-4 w-4" aria-hidden />
-            Custom
-            {selection?.kind === "custom" && <Check className="ml-auto h-4 w-4 text-primary" aria-hidden />}
-          </span>
+          <Paintbrush className="h-3.5 w-3.5" aria-hidden />
+          Custom
         </button>
       </div>
 
