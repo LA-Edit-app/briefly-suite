@@ -16,7 +16,8 @@
 CREATE TABLE public.brands (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   agency_id     uuid NOT NULL REFERENCES public.agencies(id) ON DELETE CASCADE,
-  name          text NOT NULL CHECK (btrim(name) <> ''),
+  name          text NOT NULL CHECK (btrim(name) <> '')
+                CONSTRAINT brands_name_not_placeholder CHECK (lower(btrim(name)) <> 'untitled campaign'),
   contact_name  text,
   contact_title text,
   email         text,
@@ -53,6 +54,9 @@ ALTER TABLE public.campaigns
   ADD COLUMN title text;
 CREATE INDEX idx_campaigns_brand_id ON public.campaigns (brand_id);
 
+-- The backfill must not change campaigns.updated_at.
+ALTER TABLE public.campaigns DISABLE TRIGGER update_campaigns_updated_at;
+
 -- 3. Title = the original brand text, before the brand spelling is normalised,
 --    so a campaign typed as "JD sports" keeps that wording.
 UPDATE public.campaigns
@@ -83,6 +87,8 @@ SET brand_id = b.id,
 FROM public.brands b
 WHERE b.agency_id = c.agency_id
   AND lower(btrim(b.name)) = lower(btrim(c.brand));
+
+ALTER TABLE public.campaigns ENABLE TRIGGER update_campaigns_updated_at;
 
 -- 6. Constrain title.
 ALTER TABLE public.campaigns

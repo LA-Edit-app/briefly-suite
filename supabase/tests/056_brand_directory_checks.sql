@@ -8,6 +8,16 @@
 -- IDs are passed between blocks through transaction-local settings
 -- (dryrun.*), which every role can read after a role switch.
 
+-- 0. backfill_keeps_updated_at: runs first, before anything here writes a
+--    campaign. now() is the transaction start, so a bump by the migration's
+--    backfill shows up as a recent updated_at.
+DO $$ BEGIN
+  IF (SELECT count(*) FROM public.campaigns
+      WHERE updated_at > now() - interval '1 minute') <> 0 THEN
+    RAISE EXCEPTION 'CHECK FAILED: backfill_keeps_updated_at';
+  END IF;
+END $$;
+
 -- ---------------------------------------------------------------------------
 -- Setup (as postgres): agencies A and B via sign-up, plus a creator in A.
 -- ---------------------------------------------------------------------------
@@ -238,6 +248,22 @@ BEGIN
      OR EXISTS (SELECT 1 FROM public.campaigns
                 WHERE brand_id = v_kelp AND brand IS DISTINCT FROM 'Kelp and Co') THEN
     RAISE EXCEPTION 'CHECK FAILED: rename_propagates';
+  END IF;
+END $$;
+
+-- 8b. rename_to_placeholder_blocked
+DO $$
+DECLARE
+  v_state text;
+BEGIN
+  BEGIN
+    UPDATE public.brands SET name = 'Untitled Campaign'
+    WHERE id = current_setting('dryrun.brand_kelp')::uuid;
+  EXCEPTION WHEN others THEN
+    v_state := SQLSTATE;
+  END;
+  IF v_state IS DISTINCT FROM '23514' THEN
+    RAISE EXCEPTION 'CHECK FAILED: rename_to_placeholder_blocked (%)', coalesce(v_state, 'no error');
   END IF;
 END $$;
 
