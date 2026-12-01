@@ -17,7 +17,6 @@ export type Database = {
       agencies: {
         Row: {
           created_at: string | null
-          custom_theme: Json | null
           id: string
           is_active: boolean
           logo_url: string | null
@@ -28,7 +27,6 @@ export type Database = {
         }
         Insert: {
           created_at?: string | null
-          custom_theme?: Json | null
           id?: string
           is_active?: boolean
           logo_url?: string | null
@@ -39,7 +37,6 @@ export type Database = {
         }
         Update: {
           created_at?: string | null
-          custom_theme?: Json | null
           id?: string
           is_active?: boolean
           logo_url?: string | null
@@ -205,6 +202,7 @@ export type Database = {
       }
       brand_themes: {
         Row: {
+          agency_id: string | null
           colors: Json
           created_at: string | null
           description: string | null
@@ -216,6 +214,7 @@ export type Database = {
           updated_at: string | null
         }
         Insert: {
+          agency_id?: string | null
           colors: Json
           created_at?: string | null
           description?: string | null
@@ -227,6 +226,7 @@ export type Database = {
           updated_at?: string | null
         }
         Update: {
+          agency_id?: string | null
           colors?: Json
           created_at?: string | null
           description?: string | null
@@ -237,7 +237,15 @@ export type Database = {
           sort_order?: number
           updated_at?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "brand_themes_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       campaigns: {
         Row: {

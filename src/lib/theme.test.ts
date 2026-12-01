@@ -108,33 +108,34 @@ describe("theme colours (#48)", () => {
 describe("resolveThemeColors (#48)", () => {
   const def: BrandTheme = {
     id: "d",
-    name: "LA Edit Violet",
+    name: "Default Violet",
     description: null,
     colors: FALLBACK_THEME_COLORS,
     is_default: true,
     is_active: true,
     sort_order: 0,
+    agency_id: null,
   };
   const enh: BrandTheme = { ...def, id: "e", name: "Enhance Management", colors: ENHANCE, is_default: false };
   const retired: BrandTheme = { ...enh, id: "r", is_active: false };
+  const own: BrandTheme = { ...enh, id: "o", name: "My theme", colors: { ...ENHANCE, primary: "#000000" }, agency_id: "a1" };
 
-  it("prefers a valid custom theme", () => {
-    const custom = { ...ENHANCE, primary: "#000000" };
-    expect(resolveThemeColors({ theme_id: "e", custom_theme: custom }, [def, enh]).primary).toBe("#000000");
+  it("applies the agency's own saved theme", () => {
+    expect(resolveThemeColors({ theme_id: "o" }, [def, enh, own]).primary).toBe("#000000");
   });
 
-  it("ignores an invalid custom theme", () => {
-    expect(resolveThemeColors({ theme_id: "e", custom_theme: { text: "x" } }, [def, enh])).toEqual(ENHANCE);
+  it("applies a built-in theme", () => {
+    expect(resolveThemeColors({ theme_id: "e" }, [def, enh, own])).toEqual(ENHANCE);
   });
 
   it("still applies a retired theme", () => {
-    expect(resolveThemeColors({ theme_id: "r", custom_theme: null }, [def, retired])).toEqual(ENHANCE);
+    expect(resolveThemeColors({ theme_id: "r" }, [def, retired])).toEqual(ENHANCE);
   });
 
-  it("falls back to the default row when theme_id is unknown or null", () => {
+  it("falls back to the default row when theme_id is unknown (e.g. deleted) or null", () => {
     const enhDefault = { ...enh, is_default: true };
-    expect(resolveThemeColors({ theme_id: "gone", custom_theme: null }, [enhDefault])).toEqual(ENHANCE);
-    expect(resolveThemeColors({ theme_id: null, custom_theme: null }, [enhDefault])).toEqual(ENHANCE);
+    expect(resolveThemeColors({ theme_id: "gone" }, [enhDefault])).toEqual(ENHANCE);
+    expect(resolveThemeColors({ theme_id: null }, [enhDefault])).toEqual(ENHANCE);
   });
 
   it("uses the built-in fallback with no agency and no themes", () => {

@@ -14,8 +14,8 @@ const ENHANCE: ThemeColors = {
   border: "#E5E5E5",
 };
 const THEMES: BrandTheme[] = [
-  { id: "d", name: "LA Edit Violet", description: null, colors: FALLBACK_THEME_COLORS, is_default: true, is_active: true, sort_order: 0 },
-  { id: "e", name: "Enhance Management", description: null, colors: ENHANCE, is_default: false, is_active: true, sort_order: 10 },
+  { id: "d", name: "Default Violet", description: null, colors: FALLBACK_THEME_COLORS, is_default: true, is_active: true, sort_order: 0, agency_id: null },
+  { id: "e", name: "Enhance Management", description: null, colors: ENHANCE, is_default: false, is_active: true, sort_order: 10, agency_id: null },
 ];
 
 type QueryState<T> = { data: T | undefined; isPending: boolean; isError: boolean };
@@ -69,14 +69,14 @@ describe("BrandThemeProvider (#48)", () => {
   });
 
   it("applies the agency's theme to :root", () => {
-    state.agency = loaded({ id: "a1", theme_id: "e", custom_theme: null });
+    state.agency = loaded({ id: "a1", theme_id: "e" });
     renderProvider();
     expect(primaryVar()).toBe(hexToHslString("#C99520"));
     expect(ctx?.savedColors).toEqual(ENHANCE);
   });
 
   it("caches the resolved colours for the next visit", () => {
-    state.agency = loaded({ id: "a1", theme_id: "e", custom_theme: null });
+    state.agency = loaded({ id: "a1", theme_id: "e" });
     renderProvider();
     expect(JSON.parse(localStorage.getItem(THEME_CACHE_KEY) ?? "null")).toEqual(ENHANCE);
   });
@@ -104,7 +104,7 @@ describe("BrandThemeProvider (#48)", () => {
   });
 
   it("previewTheme overrides and previewTheme(null) restores the saved theme", () => {
-    state.agency = loaded({ id: "a1", theme_id: "e", custom_theme: null });
+    state.agency = loaded({ id: "a1", theme_id: "e" });
     renderProvider();
 
     act(() => ctx!.previewTheme({ ...ENHANCE, primary: "#000000" }));
@@ -116,7 +116,7 @@ describe("BrandThemeProvider (#48)", () => {
   });
 
   it("sign-out clears the cache and applies the fallback", () => {
-    state.agency = loaded({ id: "a1", theme_id: "e", custom_theme: null });
+    state.agency = loaded({ id: "a1", theme_id: "e" });
     renderProvider();
     expect(localStorage.getItem(THEME_CACHE_KEY)).not.toBeNull();
 

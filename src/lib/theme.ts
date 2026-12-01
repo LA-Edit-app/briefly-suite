@@ -20,7 +20,7 @@ export const THEME_COLOR_LABELS: Record<ThemeColorKey, string> = {
   border: "Borders",
 };
 
-/** Today's LA Edit Violet look — used when nothing else is available. */
+/** The Default Violet look — used when nothing else is available. */
 export const FALLBACK_THEME_COLORS: ThemeColors = {
   text: "#241F2E",
   primary: "#7C3BED",
@@ -38,6 +38,8 @@ export type BrandTheme = {
   is_default: boolean;
   is_active: boolean;
   sort_order: number;
+  /** `null` for Briefly's built-in themes; otherwise the agency that saved it. */
+  agency_id: string | null;
 };
 
 /** Minimum WCAG contrast ratio before a warning is shown. */
@@ -187,10 +189,9 @@ export function contrastWarnings(colors: ThemeColors): Array<{ pair: string; rat
 }
 
 export function resolveThemeColors(
-  agency: { theme_id: string | null; custom_theme: unknown } | null,
+  agency: { theme_id: string | null } | null,
   themes: BrandTheme[],
 ): ThemeColors {
-  if (agency && isThemeColors(agency.custom_theme)) return agency.custom_theme;
   const chosen = agency?.theme_id ? themes.find((t) => t.id === agency.theme_id) : undefined;
   if (chosen) return chosen.colors;
   return themes.find((t) => t.is_default)?.colors ?? FALLBACK_THEME_COLORS;
