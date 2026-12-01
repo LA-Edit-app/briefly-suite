@@ -190,12 +190,67 @@ export type Database = {
           },
         ]
       }
+      brands: {
+        Row: {
+          agency_id: string
+          contact_name: string | null
+          contact_title: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          name: string
+          phone: string | null
+          updated_at: string
+        }
+        Insert: {
+          agency_id: string
+          contact_name?: string | null
+          contact_title?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          name: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          agency_id?: string
+          contact_name?: string | null
+          contact_title?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          name?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brands_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaigns: {
         Row: {
           activity: string | null
           ag_price: number | null
           agency_id: string | null
           brand: string
+          brand_id: string | null
           brand_pos: string | null
           campaign_attachments: Json
           campaign_comments: Json
@@ -218,6 +273,7 @@ export type Database = {
           paid_date: string | null
           payment_terms: string | null
           shot: string | null
+          title: string
           updated_at: string | null
           xero_invoice_id: string | null
           xero_synced_at: string | null
@@ -227,6 +283,7 @@ export type Database = {
           ag_price?: number | null
           agency_id?: string | null
           brand: string
+          brand_id?: string | null
           brand_pos?: string | null
           campaign_attachments?: Json
           campaign_comments?: Json
@@ -249,6 +306,7 @@ export type Database = {
           paid_date?: string | null
           payment_terms?: string | null
           shot?: string | null
+          title?: string
           updated_at?: string | null
           xero_invoice_id?: string | null
           xero_synced_at?: string | null
@@ -258,6 +316,7 @@ export type Database = {
           ag_price?: number | null
           agency_id?: string | null
           brand?: string
+          brand_id?: string | null
           brand_pos?: string | null
           campaign_attachments?: Json
           campaign_comments?: Json
@@ -280,6 +339,7 @@ export type Database = {
           paid_date?: string | null
           payment_terms?: string | null
           shot?: string | null
+          title?: string
           updated_at?: string | null
           xero_invoice_id?: string | null
           xero_synced_at?: string | null
@@ -290,6 +350,13 @@ export type Database = {
             columns: ["agency_id"]
             isOneToOne: false
             referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaigns_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
             referencedColumns: ["id"]
           },
           {
@@ -801,6 +868,10 @@ export type Database = {
       is_agency_admin: { Args: never; Returns: boolean }
       is_platform_admin: { Args: never; Returns: boolean }
       is_talent_manager_or_above: { Args: never; Returns: boolean }
+      merge_brands: {
+        Args: { p_source: string; p_target: string }
+        Returns: number
+      }
       platform_admin_list_users: {
         Args: never
         Returns: {
