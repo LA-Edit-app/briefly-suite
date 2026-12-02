@@ -1,7 +1,12 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { DEFAULT_COLUMNS } from "@/hooks/useColumnSchemas";
 import type { ColumnDefinition } from "@/hooks/useColumnSchemas";
 import { IMPORT_TEMPLATE_HEADERS, parseImportRow } from "./campaignImport";
+
+// Importing useColumnSchemas loads the real Supabase client, which needs env vars that CI does not set.
+vi.mock("@/integrations/supabase/client", async () => ({
+  supabase: (await import("@/test/supabaseMock")).supabaseMock.client,
+}));
 
 const columns = DEFAULT_COLUMNS;
 

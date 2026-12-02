@@ -1,9 +1,14 @@
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi } from 'vitest';
 import {
   DEFAULT_COLUMNS,
   SYSTEM_COLUMN_KEYS,
   ALWAYS_ACTIVE_COLUMN_KEYS,
 } from './useColumnSchemas';
+
+// Importing useColumnSchemas loads the real Supabase client, which needs env vars that CI does not set.
+vi.mock("@/integrations/supabase/client", async () => ({
+  supabase: (await import("@/test/supabaseMock")).supabaseMock.client,
+}));
 
 describe('column schema defaults', () => {
   it('starts with a required, active Title column', () => {

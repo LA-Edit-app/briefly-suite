@@ -4,6 +4,11 @@ import { CreateCampaignDialog } from "./CreateCampaignDialog";
 import { DEFAULT_COLUMNS } from "@/hooks/useColumnSchemas";
 import { toast } from "sonner";
 
+// Importing useColumnSchemas loads the real Supabase client, which needs env vars that CI does not set.
+vi.mock("@/integrations/supabase/client", async () => ({
+  supabase: (await import("@/test/supabaseMock")).supabaseMock.client,
+}));
+
 const mutateAsync = vi.fn();
 vi.mock("@/hooks/useCampaigns", () => ({
   useCreateCampaign: () => ({ mutateAsync, isPending: false }),
