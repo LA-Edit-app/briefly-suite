@@ -25,7 +25,9 @@ const parseCampaignDate = (raw: string): string | null => {
 };
 
 type Campaign = Database['public']['Tables']['campaigns']['Row'];
-type CampaignInsert = Database['public']['Tables']['campaigns']['Insert'];
+type CampaignInsertRow = Database['public']['Tables']['campaigns']['Insert'];
+// `brand` is optional: when brand_id is given the database fills the brand text from it.
+type CampaignInsert = Omit<CampaignInsertRow, 'brand'> & { brand?: string };
 type CampaignUpdate = Database['public']['Tables']['campaigns']['Update'];
 
 interface CampaignWithRelations extends Campaign {
@@ -40,6 +42,7 @@ interface CampaignWithRelations extends Campaign {
 
 interface RecentCampaign {
   id: string;
+  title: string;
   brand: string;
   complete: boolean;
   campaign_status: string;
@@ -206,6 +209,7 @@ export interface CampaignEvent {
   campaignId: string;
   type: 'launch' | 'live';
   date: string;         // ISO date string
+  title: string;
   brand: string;
   creatorName: string;
   creatorEmail: string | null;
@@ -227,6 +231,7 @@ export const useUpcomingCampaignEvents = () => {
         .from('campaigns')
         .select(`
           id,
+          title,
           brand,
           campaign_status,
           launch_date,
@@ -259,6 +264,7 @@ export const useUpcomingCampaignEvents = () => {
             campaignId: c.id,
             type: 'launch',
             date: launchIso,
+            title: c.title,
             brand: c.brand,
             creatorName,
             creatorEmail,
@@ -271,6 +277,7 @@ export const useUpcomingCampaignEvents = () => {
             campaignId: c.id,
             type: 'live',
             date: liveIso,
+            title: c.title,
             brand: c.brand,
             creatorName,
             creatorEmail,
@@ -304,12 +311,13 @@ export const useAllCalendarEvents = () => {
           id: event.id,
           type: "campaign",
           date: event.date,
-          title: `${event.brand} (${event.type === 'launch' ? 'Launch' : 'Live'})`,
+          title: `${event.title} (${event.type === 'launch' ? 'Launch' : 'Live'})`,
           color: event.type === 'launch' ? '#3b82f6' : '#6b7280',
           all_day: true,
           // Campaign-specific fields
           campaignId: event.campaignId,
           eventType: event.type,
+          campaignTitle: event.title,
           brand: event.brand,
           creatorName: event.creatorName,
           creatorEmail: event.creatorEmail,
@@ -349,6 +357,7 @@ export const useRecentCampaigns = (limit = 5) => {
         .from('campaigns')
         .select(`
           id,
+          title,
           brand,
           complete,
           campaign_status,
@@ -413,7 +422,7 @@ export const useCreateCampaign = () => {
           ...campaign,
           agency_id: campaign.agency_id ?? agencyId ?? undefined,
           created_by: campaign.created_by ?? user?.id ?? undefined,
-        })
+        } as CampaignInsertRow)
         .select(`
           *,
           creators (
@@ -432,12 +441,14 @@ export const useCreateCampaign = () => {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'creator', data.creator_id] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'stats'] });
+      // Campaign writes can create brands and change brand usage (#58).
+      queryClient.invalidateQueries({ queryKey: ['brands'] });
       
       // Trigger notification for campaign creation
       createNotification.mutate({
         type: 'campaign_alert',
         title: 'New Campaign Created',
-        message: `Campaign "${data.brand}" has been created${data.creators?.name ? ` for creator ${data.creators.name}` : ''}.`,
+        message: `Campaign "${data.title}" has been created${data.creators?.name ? ` for creator ${data.creators.name}` : ''}.`,
         data: {
           campaignId: data.id,
           brand: data.brand,
@@ -480,23 +491,25 @@ export const useUpdateCampaign = () => {
       queryClient.invalidateQueries({ queryKey: ['campaign', data.id] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'creator', data.creator_id] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'stats'] });
+      // Campaign writes can create brands and change brand usage (#58).
+      queryClient.invalidateQueries({ queryKey: ['brands'] });
 
       // Trigger notification for significant campaign updates
       let notificationTitle = 'Campaign Updated';
-      let notificationMessage = `Campaign "${data.brand}" has been updated.`;
+      let notificationMessage = `Campaign "${data.title}" has been updated.`;
 
       // Check for specific important updates
       if (updates.complete !== undefined) {
         if (updates.complete) {
           notificationTitle = 'Campaign Completed';
-          notificationMessage = `Campaign "${data.brand}" has been marked as completed.`;
+          notificationMessage = `Campaign "${data.title}" has been marked as completed.`;
         } else {
           notificationTitle = 'Campaign Reopened';
-          notificationMessage = `Campaign "${data.brand}" has been reopened.`;
+          notificationMessage = `Campaign "${data.title}" has been reopened.`;
         }
       } else if (updates.live_date || updates.launch_date) {
         notificationTitle = 'Campaign Scheduled';
-        notificationMessage = `Campaign "${data.brand}" dates have been updated.`;
+        notificationMessage = `Campaign "${data.title}" dates have been updated.`;
       }
 
       createNotification.mutate({
@@ -528,6 +541,8 @@ export const useDeleteCampaign = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'stats'] });
+      // Campaign writes can create brands and change brand usage (#58).
+      queryClient.invalidateQueries({ queryKey: ['brands'] });
     },
   });
 };
@@ -550,6 +565,8 @@ export const useSyncCampaignsFromXero = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'stats'] });
+      // Campaign writes can create brands and change brand usage (#58).
+      queryClient.invalidateQueries({ queryKey: ['brands'] });
     },
   });
 };

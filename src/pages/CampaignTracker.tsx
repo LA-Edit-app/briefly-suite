@@ -42,8 +42,11 @@ import type { ColumnDefinition } from "@/hooks/useColumnSchemas";
 import { useCurrentUserRole, useLinkedCreatorId } from "@/hooks/useAgencyMembers";
 import type { Json } from "@/integrations/supabase/types";
 import { errorMessage } from "@/lib/errors";
+import { IMPORT_TEMPLATE_HEADERS, parseImportRow } from "@/lib/campaignImport";
 import { formatMoney } from "@/lib/currency";
 import { canViewAllCampaigns } from "@/lib/roles";
+import { validateCampaignTitle } from "@/lib/campaignTitle";
+import { BrandSelect } from "@/components/brands/BrandSelect";
 
 const statusOptions = [
   { value: "Pending", label: "Pending" },
@@ -139,6 +142,8 @@ const CampaignTracker = () => {
     return campaignsRaw.map((campaign) => ({
       id: campaign.id,
       creatorId: campaign.creator_id,
+      title: campaign.title,
+      brandId: campaign.brand_id,
       brand: campaign.brand,
       launchDate: campaign.launch_date || "",
       activity: campaign.activity || "",
@@ -317,7 +322,17 @@ const CampaignTracker = () => {
 
     const updates: Record<string, string | number | boolean | null> = {};
 
-    if (field === "brand") updates.brand = value;
+    // Never send `brand` text: the database treats a changed brand text as "move to the brand
+    // with that name". Brand changes go through brand_id only.
+    if (field === "brandId") updates.brand_id = value;
+    if (field === "title") {
+      const titleError = validateCampaignTitle(value);
+      if (titleError) {
+        toast.error(titleError);
+        return;
+      }
+      updates.title = value.trim();
+    }
     if (field === "launchDate") updates.launch_date = value || null;
     if (field === "activity") updates.activity = value || null;
     if (field === "liveDate") updates.live_date = value || null;
@@ -357,7 +372,8 @@ const CampaignTracker = () => {
       await updateCampaignMutation.mutateAsync({
         id: String(updatedCampaign.id),
         updates: {
-          brand: updatedCampaign.brand,
+          brand_id: updatedCampaign.brandId,
+          title: updatedCampaign.title.trim(),
           launch_date: updatedCampaign.launchDate || null,
           activity: updatedCampaign.activity || null,
           live_date: updatedCampaign.liveDate || null,
@@ -392,22 +408,6 @@ const CampaignTracker = () => {
     setDetailModalOpen(true);
   };
 
-  const addNewRow = async () => {
-    if (!selectedCreator) return;
-
-    try {
-      await createCampaign.mutateAsync({
-        creator_id: selectedCreator.id,
-        brand: "Untitled Campaign",
-        currency: "GBP",
-        campaign_status: "pending",
-      });
-      toast.success("New row added");
-    } catch (mutationError) {
-      toast.error(errorMessage(mutationError) || "Failed to add campaign");
-    }
-  };
-
   const deleteRow = async (id: string | number) => {
     try {
       await deleteCampaignMutation.mutateAsync(String(id));
@@ -421,6 +421,7 @@ const CampaignTracker = () => {
     const XLSX = await import("xlsx");
     // Build template row from active schema columns
     const templateRow: Record<string, string | number> = {};
+    for (const header of IMPORT_TEMPLATE_HEADERS) templateRow[header] = "";
     for (const col of activeColumns) {
       if (col.key === "complete") templateRow[col.label] = "Pending";
       else if (col.key === "currency") templateRow[col.label] = "GBP";
@@ -436,26 +437,6 @@ const CampaignTracker = () => {
     const file = event.target.files?.[0];
     if (!file || !selectedCreator) return;
 
-    // Build a label→key lookup from the active schema
-    const labelToKey: Record<string, string> = {};
-    for (const col of activeColumns) {
-      labelToKey[col.label.toLowerCase()] = col.key;
-    }
-
-    const getField = (row: Record<string, unknown>, ...labels: string[]): string => {
-      for (const label of labels) {
-        const v = row[label] ?? row[label.toLowerCase()];
-        if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
-        // Try schema label lookup
-        const colKey = labelToKey[label.toLowerCase()];
-        if (colKey) {
-          const v2 = row[colKey];
-          if (v2 !== undefined && v2 !== null && String(v2).trim() !== "") return String(v2).trim();
-        }
-      }
-      return "";
-    };
-
     const reader = new FileReader();
     reader.onload = async (e) => {
       try {
@@ -466,46 +447,20 @@ const CampaignTracker = () => {
         const worksheet = workbook.Sheets[sheetName];
         const jsonData = XLSX.utils.sheet_to_json(worksheet) as Record<string, unknown>[];
 
+        let imported = 0;
+        let skipped = 0;
         for (const row of jsonData) {
-          const statusRaw = getField(row, "Status", "status", "Complete", "complete");
-          const importedStatus = normalizeCampaignStatus(statusRaw || "Pending");
-
-          // Build custom_fields for non-system columns in schema
-          const customFields: Record<string, unknown> = {};
-          for (const col of activeColumns) {
-            if (!["brand","launchDate","activity","liveDate","agPrice","creatorFee",
-                  "shot","complete","detailStatus","invoiceNo","paid","includesVat",
-                  "currency","brandPOs","paymentTerms"].includes(col.key)) {
-              const val = getField(row, col.label, col.key);
-              if (val !== "") customFields[col.key] = col.type === "number" || col.type === "currency" ? parseFloat(val) || null : val;
-            }
+          const parsed = parseImportRow(row, activeColumns);
+          if (parsed.kind === "skip") {
+            skipped += 1;
+            continue;
           }
-
-          await createCampaign.mutateAsync({
-            creator_id: selectedCreator.id,
-            brand: getField(row, "Brand", "brand") || "Untitled Campaign",
-            launch_date: getField(row, "Launch Date", "launchDate") || null,
-            activity: getField(row, "Activity", "activity") || null,
-            live_date: getField(row, "Live Date", "liveDate") || null,
-            ag_price: parseFloat(getField(row, "AG Price", "agPrice")) || null,
-            creator_fee: parseFloat(getField(row, "Creator Fee", "creatorFee")) || null,
-            shot: getField(row, "Shot", "shot") || null,
-            complete: importedStatus === "completed",
-            campaign_status: importedStatus,
-            completion_status: getField(row, "Detail Status", "detailStatus", "Secondary Status").toLowerCase() === "awaiting details"
-              ? "awaiting_details"
-              : null,
-            invoice_no: getField(row, "Invoice No", "invoiceNo") || null,
-            paid_date: getField(row, "Paid", "Paid Date", "paid") || null,
-            includes_vat: getField(row, "Includes VAT", "includesVat") || null,
-            currency: getField(row, "Currency", "currency") || "GBP",
-            brand_pos: getField(row, "Brand POs", "Brand PO", "brandPOs") || null,
-            payment_terms: getField(row, "Payment Terms", "paymentTerms") || null,
-            notes: getField(row, "Notes", "notes") || null,
-          });
+          await createCampaign.mutateAsync({ creator_id: selectedCreator.id, ...parsed.values });
+          imported += 1;
         }
 
-        toast.success(`Imported ${jsonData.length} campaigns from Excel`);
+        toast.success(`Imported ${imported} campaigns from Excel`);
+        if (skipped > 0) toast.warning(`${skipped} rows skipped: no brand`);
       } catch (error) {
         console.error("Error parsing Excel file:", error);
         toast.error("Failed to parse Excel file. Please check the format.");
@@ -571,6 +526,7 @@ const CampaignTracker = () => {
   const getCurrencyStyle = () => "bg-blue-100 text-blue-700 hover:bg-blue-200";
 
   const filteredCampaigns = creatorCampaigns.filter((campaign) =>
+    campaign.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     campaign.brand.toLowerCase().includes(searchQuery.toLowerCase()) ||
     campaign.activity.toLowerCase().includes(searchQuery.toLowerCase()) ||
     campaign.invoiceNo.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -846,10 +802,26 @@ const CampaignTracker = () => {
                       const customVal = campaign.custom_fields?.[col.key] ?? "";
 
                       switch (col.key) {
+                        case "title":
+                          return (
+                            <TableCell key={col.key} className="font-medium">
+                              <EditableCell value={campaign.title} onChange={(v) => void updateCampaign(campaign.id, "title", v)} displayClassName="font-medium text-foreground" readOnly={isCreatorRole} />
+                            </TableCell>
+                          );
                         case "brand":
                           return (
                             <TableCell key={col.key} className="font-medium">
-                              <EditableCell value={campaign.brand} onChange={(v) => void updateCampaign(campaign.id, "brand", v)} displayClassName="font-medium text-foreground" readOnly={isCreatorRole} />
+                              {isCreatorRole ? (
+                                <span className="font-medium text-foreground">{campaign.brand}</span>
+                              ) : (
+                                <BrandSelect
+                                  compact
+                                  canCreate={!isCreatorRole}
+                                  value={campaign.brandId}
+                                  fallbackLabel={campaign.brand}
+                                  onChange={(brandId) => void updateCampaign(campaign.id, "brandId", brandId)}
+                                />
+                              )}
                             </TableCell>
                           );
                         case "launchDate":
@@ -1026,6 +998,7 @@ const CampaignTracker = () => {
           onUpdateCampaign={(campaign) => void updateFullCampaign(campaign)}
           activeColumns={activeColumns}
           readOnly={isDetailReadOnly}
+          currentRole={currentRole}
         />
       )}
 

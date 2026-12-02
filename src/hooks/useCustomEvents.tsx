@@ -145,6 +145,7 @@ export interface CalendarEvent {
   // Campaign-specific fields (when type === "campaign")
   campaignId?: string;
   eventType?: "launch" | "live";
+  campaignTitle?: string;
   brand?: string;
   creatorName?: string;
   creatorEmail?: string | null;

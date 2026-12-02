@@ -12,6 +12,31 @@ export type Database = {
   __InternalSupabase: {
     PostgrestVersion: "14.5"
   }
+  graphql_public: {
+    Tables: {
+      [_ in never]: never
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      graphql: {
+        Args: {
+          extensions?: Json
+          operationName?: string
+          query?: string
+          variables?: Json
+        }
+        Returns: Json
+      }
+    }
+    Enums: {
+      [_ in never]: never
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
   public: {
     Tables: {
       agencies: {
@@ -25,6 +50,7 @@ export type Database = {
           theme_id: string | null
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           id?: string
@@ -65,7 +91,7 @@ export type Database = {
       agency_column_schemas: {
         Row: {
           agency_id: string
-          columns: Json
+          columns: NonNullable<Json>
           created_at: string
           created_by: string | null
           id: string
@@ -75,9 +101,10 @@ export type Database = {
           published_by: string | null
           version: number
         }
+        ComputedFields: never
         Insert: {
           agency_id: string
-          columns?: Json
+          columns?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           id?: string
@@ -89,7 +116,7 @@ export type Database = {
         }
         Update: {
           agency_id?: string
-          columns?: Json
+          columns?: NonNullable<Json>
           created_at?: string
           created_by?: string | null
           id?: string
@@ -119,6 +146,7 @@ export type Database = {
           invited_by: string | null
           role: string
         }
+        ComputedFields: never
         Insert: {
           accepted_at?: string | null
           agency_id: string
@@ -162,6 +190,7 @@ export type Database = {
           role: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           agency_id: string
           created_at?: string | null
@@ -247,15 +276,71 @@ export type Database = {
           },
         ]
       }
+      brands: {
+        Row: {
+          agency_id: string
+          contact_name: string | null
+          contact_title: string | null
+          created_at: string
+          created_by: string | null
+          email: string | null
+          id: string
+          name: string
+          phone: string | null
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          agency_id: string
+          contact_name?: string | null
+          contact_title?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          name: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Update: {
+          agency_id?: string
+          contact_name?: string | null
+          contact_title?: string | null
+          created_at?: string
+          created_by?: string | null
+          email?: string | null
+          id?: string
+          name?: string
+          phone?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brands_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "brands_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       campaigns: {
         Row: {
           activity: string | null
           ag_price: number | null
           agency_id: string | null
           brand: string
+          brand_id: string | null
           brand_pos: string | null
-          campaign_attachments: Json
-          campaign_comments: Json
+          campaign_attachments: NonNullable<Json>
+          campaign_comments: NonNullable<Json>
           campaign_status: string
           complete: boolean | null
           completion_status: string | null
@@ -264,7 +349,7 @@ export type Database = {
           creator_fee: number | null
           creator_id: string | null
           currency: string | null
-          custom_fields: Json
+          custom_fields: NonNullable<Json>
           id: string
           includes_vat: string | null
           invoice_no: string | null
@@ -275,18 +360,21 @@ export type Database = {
           paid_date: string | null
           payment_terms: string | null
           shot: string | null
+          title: string
           updated_at: string | null
           xero_invoice_id: string | null
           xero_synced_at: string | null
         }
+        ComputedFields: never
         Insert: {
           activity?: string | null
           ag_price?: number | null
           agency_id?: string | null
           brand: string
+          brand_id?: string | null
           brand_pos?: string | null
-          campaign_attachments?: Json
-          campaign_comments?: Json
+          campaign_attachments?: NonNullable<Json>
+          campaign_comments?: NonNullable<Json>
           campaign_status?: string
           complete?: boolean | null
           completion_status?: string | null
@@ -295,7 +383,7 @@ export type Database = {
           creator_fee?: number | null
           creator_id?: string | null
           currency?: string | null
-          custom_fields?: Json
+          custom_fields?: NonNullable<Json>
           id?: string
           includes_vat?: string | null
           invoice_no?: string | null
@@ -306,6 +394,7 @@ export type Database = {
           paid_date?: string | null
           payment_terms?: string | null
           shot?: string | null
+          title: string
           updated_at?: string | null
           xero_invoice_id?: string | null
           xero_synced_at?: string | null
@@ -315,9 +404,10 @@ export type Database = {
           ag_price?: number | null
           agency_id?: string | null
           brand?: string
+          brand_id?: string | null
           brand_pos?: string | null
-          campaign_attachments?: Json
-          campaign_comments?: Json
+          campaign_attachments?: NonNullable<Json>
+          campaign_comments?: NonNullable<Json>
           campaign_status?: string
           complete?: boolean | null
           completion_status?: string | null
@@ -326,7 +416,7 @@ export type Database = {
           creator_fee?: number | null
           creator_id?: string | null
           currency?: string | null
-          custom_fields?: Json
+          custom_fields?: NonNullable<Json>
           id?: string
           includes_vat?: string | null
           invoice_no?: string | null
@@ -337,6 +427,7 @@ export type Database = {
           paid_date?: string | null
           payment_terms?: string | null
           shot?: string | null
+          title?: string
           updated_at?: string | null
           xero_invoice_id?: string | null
           xero_synced_at?: string | null
@@ -347,6 +438,13 @@ export type Database = {
             columns: ["agency_id"]
             isOneToOne: false
             referencedRelation: "agencies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "campaigns_brand_id_fkey"
+            columns: ["brand_id"]
+            isOneToOne: false
+            referencedRelation: "brands"
             referencedColumns: ["id"]
           },
           {
@@ -376,6 +474,7 @@ export type Database = {
           updated_at: string | null
           url: string | null
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           campaign_id?: string | null
@@ -436,6 +535,7 @@ export type Database = {
           platform_handle: string | null
           platform_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           creator_id: string
@@ -482,6 +582,7 @@ export type Database = {
           name: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           avatar?: string | null
@@ -530,6 +631,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           all_day?: boolean | null
@@ -581,6 +683,7 @@ export type Database = {
           updated_at: string | null
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           agency_id: string
           created_at?: string | null
@@ -626,6 +729,7 @@ export type Database = {
           id: string
           name: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string | null
           icon?: string | null
@@ -658,6 +762,7 @@ export type Database = {
           updated_at: string | null
           weekly_reports: boolean | null
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           agency_name?: string | null
@@ -720,6 +825,7 @@ export type Database = {
           title: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           agency_id?: string | null
           assigned_to?: string | null
@@ -798,6 +904,7 @@ export type Database = {
           tenant_name: string
           updated_at: string | null
         }
+        ComputedFields: never
         Insert: {
           agency_id: string
           connected_by?: string | null
@@ -838,28 +945,44 @@ export type Database = {
     }
     Functions: {
       agency_name_available: { Args: { p_name: string }; Returns: boolean }
-      current_agency_id: { Args: never; Returns: string }
-      current_user_agency_role: { Args: never; Returns: string }
-      current_user_linked_creator_id: { Args: never; Returns: string }
-      default_campaign_columns: { Args: never; Returns: Json }
-      disconnect_xero: { Args: never; Returns: undefined }
+      current_agency_id: { Args: Record<PropertyKey, never>; Returns: string }
+      current_user_agency_role: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      current_user_linked_creator_id: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      default_campaign_columns: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      disconnect_xero: { Args: Record<PropertyKey, never>; Returns: undefined }
       get_published_column_schema: {
         Args: { p_agency_id: string }
         Returns: Json
       }
       get_xero_connection_status: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           last_synced_at: string
           status: string
           tenant_name: string
         }[]
       }
-      is_agency_admin: { Args: never; Returns: boolean }
-      is_platform_admin: { Args: never; Returns: boolean }
-      is_talent_manager_or_above: { Args: never; Returns: boolean }
+      is_agency_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_platform_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_talent_manager_or_above: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      merge_brands: {
+        Args: { p_source: string; p_target: string }
+        Returns: number
+      }
       platform_admin_list_users: {
-        Args: never
+        Args: Record<PropertyKey, never>
         Returns: {
           agencies: Json
           created_at: string
@@ -1014,6 +1137,9 @@ export type CompositeTypes<
     : never
 
 export const Constants = {
+  graphql_public: {
+    Enums: {},
+  },
   public: {
     Enums: {},
   },
