@@ -21,13 +21,13 @@ const creators = [
   { id: "c1", name: "Ann", handle: "@ann", avatar: "", platforms: [] },
 ] as never;
 
-function renderDialog() {
+function renderDialog(activeColumns = DEFAULT_COLUMNS.filter((c) => c.key === "title" || c.key === "brand")) {
   render(
     <CreateCampaignDialog
       open
       onOpenChange={() => {}}
       creators={creators}
-      activeColumns={DEFAULT_COLUMNS.filter((c) => c.key === "title" || c.key === "brand")}
+      activeColumns={activeColumns}
       preselectedCreatorId="c1"
     />,
   );
@@ -65,5 +65,17 @@ describe("CreateCampaignDialog", () => {
     const arg = mutateAsync.mock.calls[0][0];
     expect(arg).toEqual(expect.objectContaining({ title: "Zara Spring", brand_id: "b1" }));
     expect(arg).not.toHaveProperty("brand");
+  });
+
+  it.each([
+    ["has no Title column", DEFAULT_COLUMNS.filter((c) => c.key === "brand")],
+    ["has neither Title nor Brand", DEFAULT_COLUMNS.filter((c) => c.key === "shot")],
+  ])("still shows Title and Brand when the schema %s", async (_case, activeColumns) => {
+    renderDialog(activeColumns);
+    fireEvent.change(screen.getByPlaceholderText("Title"), { target: { value: "Zara Spring" } });
+    fireEvent.click(screen.getByText("pick brand"));
+    submit();
+    await waitFor(() => expect(mutateAsync).toHaveBeenCalled());
+    expect(mutateAsync.mock.calls[0][0]).toEqual(expect.objectContaining({ title: "Zara Spring", brand_id: "b1" }));
   });
 });

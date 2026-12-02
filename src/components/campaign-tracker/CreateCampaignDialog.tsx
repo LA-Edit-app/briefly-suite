@@ -94,13 +94,11 @@ export const CreateCampaignDialog = ({
   });
   const [brandId, setBrandId] = useState<string | null>(null);
 
-  // Brand is required, so it is shown even if the schema marks it inactive.
-  const formColumns = activeColumns.some((c) => c.key === "brand")
-    ? activeColumns
-    : [
-        ...activeColumns,
-        ...DEFAULT_COLUMNS.filter((c) => c.key === "brand").map((c) => ({ ...c, order: 1 })),
-      ].sort((a, b) => a.order - b.order);
+  // Title and brand are required, so they are shown even if the schema marks them inactive.
+  const formColumns = [
+    ...activeColumns,
+    ...DEFAULT_COLUMNS.filter((d) => (d.key === "title" || d.key === "brand") && !activeColumns.some((c) => c.key === d.key)),
+  ].sort((a, b) => a.order - b.order);
 
   // Sync state whenever the dialog opens/closes or the preselected creator changes
   useEffect(() => {

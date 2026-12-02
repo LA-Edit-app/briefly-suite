@@ -29,26 +29,27 @@ export function parseImportRow(
   row: Record<string, unknown>,
   activeColumns: ColumnDefinition[],
 ): ImportRowResult {
-  const labelToKey: Record<string, string> = {};
-  for (const col of activeColumns) labelToKey[col.label.toLowerCase()] = col.key;
+  const labelOf = new Map(activeColumns.map((col) => [col.key, col.label]));
 
-  const getField = (...labels: string[]): string => {
-    for (const label of labels) {
-      const v = row[label] ?? row[label.toLowerCase()];
+  const getField = (...headers: string[]): string => {
+    for (const header of headers) {
+      const v = row[header] ?? row[header.toLowerCase()];
       if (v !== undefined && v !== null && String(v).trim() !== "") return String(v).trim();
-      const colKey = labelToKey[label.toLowerCase()];
-      if (colKey) {
-        const v2 = row[colKey];
-        if (v2 !== undefined && v2 !== null && String(v2).trim() !== "") return String(v2).trim();
-      }
     }
     return "";
   };
 
-  const brand = getField("Brand", "brand");
+  // A system column is read from the header the template wrote for it (the
+  // agency's label for that column, which may be renamed), then the fixed names.
+  const systemField = (key: string, ...fixedHeaders: string[]): string => {
+    const label = labelOf.get(key);
+    return getField(...(label ? [label] : []), ...fixedHeaders);
+  };
+
+  const brand = systemField("brand", "Brand", "brand");
   if (isPlaceholderBrand(brand)) return { kind: "skip", reason: "no brand" };
 
-  const status = normalizeCampaignStatus(getField("Status", "status", "Complete", "complete") || "Pending");
+  const status = normalizeCampaignStatus(systemField("complete", "Status", "status", "Complete", "complete") || "Pending");
 
   const customFields: Record<string, unknown> = {};
   for (const col of activeColumns) {
@@ -62,25 +63,25 @@ export function parseImportRow(
 
   const values: CampaignInsertInput = {
     brand,
-    title: getField("Title", "title") || brand,
-    launch_date: getField("Launch Date", "launchDate") || null,
-    activity: getField("Activity", "activity") || null,
-    live_date: getField("Live Date", "liveDate") || null,
-    ag_price: parseFloat(getField("AG Price", "agPrice")) || null,
-    creator_fee: parseFloat(getField("Creator Fee", "creatorFee")) || null,
-    shot: getField("Shot", "shot") || null,
+    title: systemField("title", "Title", "title") || brand,
+    launch_date: systemField("launchDate", "Launch Date", "launchDate") || null,
+    activity: systemField("activity", "Activity", "activity") || null,
+    live_date: systemField("liveDate", "Live Date", "liveDate") || null,
+    ag_price: parseFloat(systemField("agPrice", "AG Price", "agPrice")) || null,
+    creator_fee: parseFloat(systemField("creatorFee", "Creator Fee", "creatorFee")) || null,
+    shot: systemField("shot", "Shot", "shot") || null,
     complete: status === "completed",
     campaign_status: status,
     completion_status:
-      getField("Detail Status", "detailStatus", "Secondary Status").toLowerCase() === "awaiting details"
+      systemField("detailStatus", "Detail Status", "detailStatus", "Secondary Status").toLowerCase() === "awaiting details"
         ? "awaiting_details"
         : null,
-    invoice_no: getField("Invoice No", "invoiceNo") || null,
-    paid_date: getField("Paid", "Paid Date", "paid") || null,
-    includes_vat: getField("Includes VAT", "includesVat") || null,
-    currency: getField("Currency", "currency") || "GBP",
-    brand_pos: getField("Brand POs", "Brand PO", "brandPOs") || null,
-    payment_terms: getField("Payment Terms", "paymentTerms") || null,
+    invoice_no: systemField("invoiceNo", "Invoice No", "invoiceNo") || null,
+    paid_date: systemField("paid", "Paid", "Paid Date", "paid") || null,
+    includes_vat: systemField("includesVat", "Includes VAT", "includesVat") || null,
+    currency: systemField("currency", "Currency", "currency") || "GBP",
+    brand_pos: systemField("brandPOs", "Brand POs", "Brand PO", "brandPOs") || null,
+    payment_terms: systemField("paymentTerms", "Payment Terms", "paymentTerms") || null,
     notes: getField("Notes", "notes") || null,
   };
   if (Object.keys(customFields).length > 0) values.custom_fields = customFields as Json;
