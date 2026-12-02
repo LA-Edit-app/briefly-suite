@@ -55,7 +55,8 @@ export function RecentCampaigns() {
                 className="border-b border-border last:border-0 hover:bg-muted/50 transition-colors"
               >
                 <td className="py-3 px-4">
-                  <span className="font-medium text-foreground">{campaign.brand}</span>
+                  <span className="font-medium text-foreground">{campaign.title}</span>
+                  <span className="block text-xs text-muted-foreground">{campaign.brand}</span>
                 </td>
                 <td className="py-3 px-4 text-muted-foreground">{campaign.creators?.name || "-"}</td>
               </tr>

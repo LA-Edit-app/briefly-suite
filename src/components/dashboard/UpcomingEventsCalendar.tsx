@@ -38,7 +38,7 @@ function buildGoogleCalendarUrl(event: CampaignEvent, guestEmail?: string): stri
   endDate.setDate(endDate.getDate() + 1);
   const endDateCompact = endDate.toISOString().split("T")[0].replace(/-/g, "");
   const typeLabel = event.type === "launch" ? "Campaign Launch" : "Campaign Goes Live";
-  const title = encodeURIComponent(`${event.brand} – ${typeLabel}`);
+  const title = encodeURIComponent(`${event.title} – ${typeLabel}`);
   const details = encodeURIComponent(
     `Creator: ${event.creatorName}\nCampaign status: ${event.campaignStatus}`
   );
@@ -342,13 +342,13 @@ function CalendarGrid({
                                 )}
                               >
                                 <span className="mr-0.5">{isLaunch ? "🚀" : "📡"}</span>
-                                {ev.brand}
+                                {ev.campaignTitle}
                               </button>
                             </PopoverTrigger>
                             <PopoverContent className="w-72 p-3" side="top">
                               <div className="space-y-2">
                                 <div className="flex items-center gap-2">
-                                  <span className="font-semibold text-sm">{ev.brand}</span>
+                                  <span className="font-semibold text-sm">{ev.campaignTitle}</span>
                                   <Badge
                                     variant={isLaunch ? "default" : "secondary"}
                                     className="text-[10px] px-1.5 py-0 h-4"
@@ -367,6 +367,7 @@ function CalendarGrid({
                                     campaignId: ev.campaignId!,
                                     type: ev.eventType!,
                                     date: ev.date,
+                                    title: ev.campaignTitle!,
                                     brand: ev.brand!,
                                     creatorName: ev.creatorName!,
                                     creatorEmail: ev.creatorEmail!,
@@ -510,6 +511,7 @@ export function UpcomingEventsCalendar() {
       campaignId: e.campaignId!,
       type: e.eventType!,
       date: e.date,
+      title: e.campaignTitle!,
       brand: e.brand!,
       creatorName: e.creatorName!,
       creatorEmail: e.creatorEmail!,
@@ -647,6 +649,7 @@ export function UpcomingEventsCalendar() {
                         campaignId: event.campaignId!,
                         type: event.eventType!,
                         date: event.date,
+                        title: event.campaignTitle!,
                         brand: event.brand!,
                         creatorName: event.creatorName!,
                         creatorEmail: event.creatorEmail!,
@@ -665,7 +668,7 @@ export function UpcomingEventsCalendar() {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center gap-2 flex-wrap">
-                              <span className="text-sm font-medium text-foreground truncate">{event.brand}</span>
+                              <span className="text-sm font-medium text-foreground truncate">{event.campaignTitle}</span>
                               <Badge
                                 variant={isLaunch ? "default" : "secondary"}
                                 className="text-[10px] px-1.5 py-0 h-4 shrink-0"

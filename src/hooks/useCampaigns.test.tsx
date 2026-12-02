@@ -72,3 +72,29 @@ describe("campaign hooks are scoped to the user's agency", () => {
     expect(campaignQueries()).toHaveLength(0);
   });
 });
+
+describe("campaign events use the campaign title", () => {
+  beforeEach(() => supabaseMock.reset());
+
+  it("carries title alongside brand on upcoming events", async () => {
+    supabaseMock.setResult("profiles", { data: { id: "user-1", agency_id: "agency-1" } });
+    supabaseMock.setResult("campaigns", {
+      data: [
+        {
+          id: "c1",
+          title: "Zara Spring",
+          brand: "Zara",
+          campaign_status: "pending",
+          launch_date: "2999-01-01",
+          live_date: null,
+          creators: { name: "Ana", email: null },
+        },
+      ],
+    });
+
+    const { result } = renderHook(() => useUpcomingCampaignEvents(), { wrapper });
+
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    expect(result.current.data?.[0]).toMatchObject({ title: "Zara Spring", brand: "Zara", type: "launch" });
+  });
+});

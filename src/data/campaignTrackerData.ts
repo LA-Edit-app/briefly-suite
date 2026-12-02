@@ -43,6 +43,8 @@ export interface CampaignAttachment {
 export interface CampaignData {
   id: string;
   creatorId: string;
+  title: string;
+  brandId: string | null;
   brand: string;
   launchDate: string;
   activity: string;
