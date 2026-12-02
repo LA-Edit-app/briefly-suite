@@ -9,9 +9,14 @@ const brands = [
   { id: "z1", name: "Zara", campaignCount: 0, liveCampaigns: [] },
 ];
 
+const state = { isLoading: false, isSuccess: true, isPending: false };
 vi.mock("@/hooks/useBrands", () => ({
-  useBrands: () => ({ data: brands }),
-  useCreateBrand: () => ({ mutateAsync }),
+  useBrands: () => ({
+    data: state.isLoading ? undefined : brands,
+    isLoading: state.isLoading,
+    isSuccess: state.isSuccess,
+  }),
+  useCreateBrand: () => ({ mutateAsync, isPending: state.isPending }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn() } }));
 
@@ -26,6 +31,7 @@ beforeAll(() => {
 
 beforeEach(() => {
   mutateAsync.mockReset();
+  Object.assign(state, { isLoading: false, isSuccess: true, isPending: false });
 });
 
 function open(canCreate = true, onChange = vi.fn()) {
@@ -71,5 +77,35 @@ describe("BrandSelect", () => {
     const onChange = open();
     fireEvent.click(screen.getByText("Zara"));
     expect(onChange).toHaveBeenCalledWith("z1", "Zara");
+  });
+
+  it("does not create twice while pending", () => {
+    state.isPending = true;
+    open();
+    type("Lidl");
+    fireEvent.click(screen.getByText('+ Add "Lidl"'));
+    expect(mutateAsync).not.toHaveBeenCalled();
+  });
+
+  it("shows Loading... while loading, then Unknown brand or fallbackLabel", () => {
+    state.isLoading = true;
+    state.isSuccess = false;
+    const { unmount } = render(<BrandSelect value="x" onChange={vi.fn()} canCreate />);
+    expect(screen.getByRole("combobox")).toHaveTextContent("Loading…");
+    unmount();
+    Object.assign(state, { isLoading: false, isSuccess: true });
+    const r2 = render(<BrandSelect value="x" onChange={vi.fn()} canCreate />);
+    expect(screen.getByRole("combobox")).toHaveTextContent("Unknown brand");
+    r2.unmount();
+    render(<BrandSelect value="x" onChange={vi.fn()} canCreate fallbackLabel="Nike" />);
+    expect(screen.getByRole("combobox")).toHaveTextContent("Nike");
+  });
+
+  it("hides + Add while loading", () => {
+    state.isLoading = true;
+    state.isSuccess = false;
+    open();
+    type("Lidl");
+    expect(screen.queryByText(/\+ Add/)).not.toBeInTheDocument();
   });
 });

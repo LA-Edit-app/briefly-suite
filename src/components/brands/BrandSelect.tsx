@@ -22,6 +22,7 @@ interface BrandSelectProps {
   compact?: boolean;
   placeholder?: string;
   disabled?: boolean;
+  fallbackLabel?: string;
 }
 
 export function BrandSelect({
@@ -31,18 +32,26 @@ export function BrandSelect({
   compact = false,
   placeholder = "Select brand",
   disabled = false,
+  fallbackLabel,
 }: BrandSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const { data: brands = [] } = useBrands();
+  const { data: brands = [], isSuccess, isLoading } = useBrands();
   const createBrand = useCreateBrand();
 
   const selected = brands.find((b) => b.id === value);
+  const triggerLabel = selected
+    ? selected.name
+    : value
+      ? isLoading
+        ? "Loading…"
+        : (fallbackLabel ?? "Unknown brand")
+      : placeholder;
   const typed = search.trim();
   const needle = normalizeBrandName(search);
   const filtered = brands.filter((b) => normalizeBrandName(b.name).includes(needle));
   const exact = brands.some((b) => normalizeBrandName(b.name) === needle);
-  const showAdd = canCreate && typed !== "" && !exact;
+  const showAdd = isSuccess && canCreate && typed !== "" && !exact;
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);
@@ -55,6 +64,7 @@ export function BrandSelect({
   };
 
   const add = async () => {
+    if (createBrand.isPending) return;
     try {
       const brand = await createBrand.mutateAsync({ name: typed });
       select(brand.id, brand.name);
@@ -75,10 +85,10 @@ export function BrandSelect({
           className={cn(
             "justify-between font-normal",
             compact ? "h-8 w-full border-0 px-2 shadow-none" : "w-full",
-            !selected && "text-muted-foreground",
+            !value && "text-muted-foreground",
           )}
         >
-          <span className="truncate">{selected ? selected.name : placeholder}</span>
+          <span className="truncate">{triggerLabel}</span>
           <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
@@ -95,7 +105,7 @@ export function BrandSelect({
                 </CommandItem>
               ))}
               {showAdd && (
-                <CommandItem value="__add__" onSelect={add}>
+                <CommandItem value="__add__" disabled={createBrand.isPending} onSelect={add}>
                   {`+ Add "${typed}"`}
                 </CommandItem>
               )}
