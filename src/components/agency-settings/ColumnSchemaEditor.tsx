@@ -23,7 +23,7 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import type { ColumnDefinition, ColumnType, ColumnWidth, SelectOption } from "@/hooks/useColumnSchemas";
-import { SYSTEM_COLUMN_KEYS } from "@/hooks/useColumnSchemas";
+import { SYSTEM_COLUMN_KEYS, ALWAYS_ACTIVE_COLUMN_KEYS } from "@/hooks/useColumnSchemas";
 
 interface Props {
   columns: ColumnDefinition[];
@@ -38,6 +38,7 @@ const TYPE_LABELS: Record<ColumnType, string> = {
   date: "Date",
   select: "Dropdown",
   boolean: "Yes/No",
+  brand: "Brand list",
 };
 
 const WIDTH_LABELS: Record<ColumnWidth, string> = {
@@ -211,6 +212,7 @@ export function ColumnSchemaEditor({ columns, onChange, readOnly = false }: Prop
               {!readOnly && (
                 <Switch
                   checked={col.active}
+                  disabled={ALWAYS_ACTIVE_COLUMN_KEYS.has(col.key)}
                   onCheckedChange={(v) => update(col.key, { active: v })}
                   className="shrink-0"
                 />
@@ -257,7 +259,7 @@ export function ColumnSchemaEditor({ columns, onChange, readOnly = false }: Prop
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          {(Object.keys(TYPE_LABELS) as ColumnType[]).map((t) => (
+                          {(Object.keys(TYPE_LABELS) as ColumnType[]).filter((t) => t !== "brand").map((t) => (
                             <SelectItem key={t} value={t} className="text-xs">
                               {TYPE_LABELS[t]}
                             </SelectItem>

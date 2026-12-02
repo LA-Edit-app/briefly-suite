@@ -4,7 +4,7 @@ import { useAgencyId } from './useDatabase';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
-export type ColumnType = 'text' | 'number' | 'currency' | 'date' | 'select' | 'boolean';
+export type ColumnType = 'text' | 'number' | 'currency' | 'date' | 'select' | 'boolean' | 'brand';
 export type ColumnWidth = 'compact' | 'normal' | 'wide';
 
 export interface SelectOption {
@@ -39,15 +39,19 @@ export interface ColumnSchema {
 // System-managed keys that always exist in the DB as real columns.
 // Custom keys (not in this set) are stored in campaigns.custom_fields jsonb.
 export const SYSTEM_COLUMN_KEYS = new Set([
-  'brand', 'launchDate', 'activity', 'liveDate',
+  'title', 'brand', 'launchDate', 'activity', 'liveDate',
   'agPrice', 'creatorFee', 'shot', 'complete', 'detailStatus',
   'invoiceNo', 'paid', 'includesVat', 'currency', 'brandPOs', 'paymentTerms',
 ]);
 
+// System columns that cannot be hidden.
+export const ALWAYS_ACTIVE_COLUMN_KEYS = new Set(['title']);
+
 // Default column set — mirrors the 15 built-in campaign fields.
 // Used as a fallback in the grid while the published schema is loading.
 export const DEFAULT_COLUMNS: ColumnDefinition[] = [
-  { key: 'brand',        label: 'Brand',          type: 'text',     order: 1,  active: true, required: true,  width: 'normal'  },
+  { key: 'title',        label: 'Title',          type: 'text',     order: 0,  active: true, required: true,  width: 'normal'  },
+  { key: 'brand',        label: 'Brand',          type: 'brand',     order: 1,  active: true, required: true,  width: 'normal'  },
   { key: 'launchDate',   label: 'Launch Date',     type: 'date',     order: 2,  active: true, required: false, width: 'compact' },
   { key: 'activity',     label: 'Activity',        type: 'text',     order: 3,  active: true, required: false, width: 'wide'    },
   { key: 'liveDate',     label: 'Live Date',       type: 'date',     order: 4,  active: true, required: false, width: 'compact' },
