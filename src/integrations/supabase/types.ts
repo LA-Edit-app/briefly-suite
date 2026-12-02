@@ -47,6 +47,7 @@ export type Database = {
           logo_url: string | null
           name: string
           owner_id: string | null
+          theme_id: string | null
           updated_at: string | null
         }
         ComputedFields: never
@@ -57,6 +58,7 @@ export type Database = {
           logo_url?: string | null
           name: string
           owner_id?: string | null
+          theme_id?: string | null
           updated_at?: string | null
         }
         Update: {
@@ -66,6 +68,7 @@ export type Database = {
           logo_url?: string | null
           name?: string
           owner_id?: string | null
+          theme_id?: string | null
           updated_at?: string | null
         }
         Relationships: [
@@ -74,6 +77,13 @@ export type Database = {
             columns: ["owner_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agencies_theme_id_fkey"
+            columns: ["theme_id"]
+            isOneToOne: false
+            referencedRelation: "brand_themes"
             referencedColumns: ["id"]
           },
         ]
@@ -215,6 +225,53 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      brand_themes: {
+        Row: {
+          agency_id: string | null
+          colors: Json
+          created_at: string | null
+          description: string | null
+          id: string
+          is_active: boolean
+          is_default: boolean
+          name: string
+          sort_order: number
+          updated_at: string | null
+        }
+        Insert: {
+          agency_id?: string | null
+          colors: Json
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name: string
+          sort_order?: number
+          updated_at?: string | null
+        }
+        Update: {
+          agency_id?: string | null
+          colors?: Json
+          created_at?: string | null
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          is_default?: boolean
+          name?: string
+          sort_order?: number
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "brand_themes_agency_id_fkey"
+            columns: ["agency_id"]
+            isOneToOne: false
+            referencedRelation: "agencies"
             referencedColumns: ["id"]
           },
         ]
