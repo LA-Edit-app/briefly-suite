@@ -37,9 +37,9 @@ export const ShareContentDialog = ({
   // Set default values when content changes
   const resetForm = () => {
     if (content && campaign) {
-      setSubject(`${campaign.brand} Campaign Content: ${content.title}`);
+      setSubject(`${campaign.title} Campaign Content: ${content.title}`);
       setMessage(
-        `Hi,\n\nPlease find the content details for the ${campaign.brand} campaign below:\n\n` +
+        `Hi,\n\nPlease find the content details for the ${campaign.title} campaign below:\n\n` +
           `Content: ${content.title}\n` +
           `Type: ${content.type.charAt(0).toUpperCase() + content.type.slice(1)}\n` +
           `Platform: ${content.platform}\n` +

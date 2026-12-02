@@ -16,6 +16,7 @@ const Index = lazy(() => import("./pages/Index"));
 const Campaigns = lazy(() => import("./pages/Campaigns"));
 const CampaignTracker = lazy(() => import("./pages/CampaignTracker"));
 const Creators = lazy(() => import("./pages/Creators"));
+const Brands = lazy(() => import("./pages/Brands"));
 const Settings = lazy(() => import("./pages/Settings"));
 const AgencySettings = lazy(() => import("./pages/AgencySettings"));
 const PlatformAdmin = lazy(() => import("./pages/PlatformAdmin"));
@@ -92,6 +93,7 @@ const AppRoutes = () => {
           <Route path="/" element={<Index />} />
           <Route path="/campaigns" element={<Campaigns />} />
           <Route path="/campaign-tracker" element={<CampaignTracker />} />
+          <Route path="/brands" element={<Brands />} />
           <Route path="/creators" element={<Creators />} />
           <Route path="/analytics" element={<Navigate to="/" replace />} />
           <Route path="/settings" element={<Settings />} />
@@ -147,6 +149,10 @@ const AppRoutes = () => {
         <Route
           path="/campaign-tracker"
           element={isAuthenticated ? <AgencyRoute element={<CampaignTracker />} /> : <Navigate to="/auth" replace />}
+        />
+        <Route
+          path="/brands"
+          element={isAuthenticated ? <AgencyRoute element={<Brands />} /> : <Navigate to="/auth" replace />}
         />
         <Route
           path="/creators"

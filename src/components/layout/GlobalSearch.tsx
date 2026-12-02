@@ -28,6 +28,7 @@ export function GlobalSearch() {
   const matchedCampaigns = q
     ? campaigns.filter(
         (c) =>
+          c.title.toLowerCase().includes(q) ||
           c.brand.toLowerCase().includes(q) ||
           (c.activity ?? "").toLowerCase().includes(q)
       ).slice(0, 4)
@@ -43,8 +44,8 @@ export function GlobalSearch() {
     ...matchedCampaigns.map((c) => ({
       type: "campaign" as const,
       id: c.id,
-      label: c.brand,
-      sub: c.activity ?? "",
+      label: c.title,
+      sub: c.brand ?? "",
     })),
   ];
 
@@ -155,14 +156,14 @@ export function GlobalSearch() {
                       className={`w-full text-left px-3 py-2 flex items-center gap-3 hover:bg-accent transition-colors ${activeIndex === idx ? "bg-accent" : ""}`}
                       onMouseEnter={() => setActiveIndex(idx)}
                       onMouseDown={(e) => e.preventDefault()}
-                      onClick={() => handleSelect({ type: "campaign", id: c.id, label: c.brand, sub: c.activity ?? "" })}
+                      onClick={() => handleSelect({ type: "campaign", id: c.id, label: c.title, sub: c.brand })}
                     >
                       <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-medium text-primary flex-shrink-0">
-                        {c.brand[0].toUpperCase()}
+                        {(c.title || c.brand)[0]?.toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-sm font-medium truncate">{c.brand}</p>
-                        {c.activity && <p className="text-xs text-muted-foreground truncate">{c.activity}</p>}
+                        <p className="text-sm font-medium truncate">{c.title}</p>
+                        {c.brand && <p className="text-xs text-muted-foreground truncate">{c.brand}</p>}
                       </div>
                     </button>
                   </li>
