@@ -9,6 +9,7 @@ import {
   ChevronRight,
   ClipboardList,
   ShieldCheck,
+  Tag,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { AgencyBrand } from "./AgencyBrand";
@@ -20,6 +21,7 @@ import { useIsPlatformAdmin } from "@/hooks/usePlatformAdmin";
 const baseNavItems = [
   { icon: LayoutDashboard, label: "Dashboard", path: "/" },
   { icon: ClipboardList, label: "Campaign Tracker", path: "/campaign-tracker" },
+  { icon: Tag, label: "Brands", path: "/brands" },
   { icon: Users, label: "Creators", path: "/creators" },
 
   { icon: Settings, label: "Profile Settings", path: "/settings" },
