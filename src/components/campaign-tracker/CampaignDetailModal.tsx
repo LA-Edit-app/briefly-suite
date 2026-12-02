@@ -99,7 +99,10 @@ interface CampaignDetailModalProps {
   onOpenChange: (open: boolean) => void;
   onUpdateCampaign: (campaign: CampaignData) => void;
   activeColumns: ColumnDefinition[];
+  /** Locks the whole modal: campaign fields, notes and attachments. */
   readOnly?: boolean;
+  /** The viewer's agency role. Creators can't edit campaign fields (#58). */
+  currentRole?: string | null;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -188,7 +191,11 @@ export const CampaignDetailModal = ({
   onUpdateCampaign,
   activeColumns,
   readOnly = false,
+  currentRole,
 }: CampaignDetailModalProps) => {
+  const isCreator = currentRole === "creator";
+  // Campaign fields are locked for creators; notes and attachments follow readOnly only.
+  const fieldsReadOnly = readOnly || isCreator;
   const updateCampaign = useUpdateCampaign();
   const { data: profile } = useProfile();
   const { data: agencyId } = useAgencyId();
@@ -239,6 +246,7 @@ export const CampaignDetailModal = ({
   // ── Save details ──────────────────────────────────────────────────────────
 
   const handleSave = async () => {
+    if (fieldsReadOnly) return;
     const titleError = validateCampaignTitle(values.title);
     if (titleError) {
       toast.error(titleError);
@@ -415,13 +423,13 @@ export const CampaignDetailModal = ({
 
     switch (col.type) {
       case "brand":
-        return readOnly ? (
+        return fieldsReadOnly ? (
           <p className="h-9 flex items-center text-sm text-foreground">{brandName}</p>
         ) : (
           <BrandSelect
             value={brandId}
             fallbackLabel={brandName}
-            canCreate
+            canCreate={!isCreator}
             onChange={(id, name) => {
               setBrandId(id);
               setBrandName(name);
@@ -434,7 +442,7 @@ export const CampaignDetailModal = ({
           <Select
             value={values[col.key] ?? ""}
             onValueChange={(val) => setValue(col.key, val)}
-            disabled={readOnly}
+            disabled={fieldsReadOnly}
           >
             <SelectTrigger className="h-9">
               <SelectValue placeholder={`Select ${col.label}`} />
@@ -456,7 +464,7 @@ export const CampaignDetailModal = ({
           <Select
             value={values[col.key] ?? ""}
             onValueChange={(val) => setValue(col.key, val)}
-            disabled={readOnly}
+            disabled={fieldsReadOnly}
           >
             <SelectTrigger className="h-9">
               <SelectValue placeholder="Select" />
@@ -474,7 +482,7 @@ export const CampaignDetailModal = ({
             value={values[col.key] ?? ""}
             onChange={(v) => setValue(col.key, v)}
             displayClassName="h-9 w-full border border-input rounded-md bg-background hover:bg-accent/50"
-            readOnly={readOnly}
+            readOnly={fieldsReadOnly}
           />
         );
 
@@ -489,7 +497,7 @@ export const CampaignDetailModal = ({
             min="0"
             value={values[col.key] ?? ""}
             onChange={(e) => setValue(col.key, e.target.value)}
-            disabled={readOnly}
+            disabled={fieldsReadOnly}
           />
         );
 
@@ -500,7 +508,7 @@ export const CampaignDetailModal = ({
             placeholder={col.label}
             value={values[col.key] ?? ""}
             onChange={(e) => setValue(col.key, e.target.value)}
-            disabled={readOnly}
+            disabled={fieldsReadOnly}
           />
         );
     }
@@ -548,7 +556,7 @@ export const CampaignDetailModal = ({
                   ))}
                 </div>
 
-                {!readOnly && (
+                {!fieldsReadOnly && (
                   <div className="border-t pt-4 mt-4 flex justify-end">
                     <Button
                       onClick={() => void handleSave()}

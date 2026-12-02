@@ -408,11 +408,6 @@ const CampaignTracker = () => {
     setDetailModalOpen(true);
   };
 
-  const addNewRow = () => {
-    if (!selectedCreator) return;
-    setIsCreateCampaignOpen(true);
-  };
-
   const deleteRow = async (id: string | number) => {
     try {
       await deleteCampaignMutation.mutateAsync(String(id));
@@ -1003,6 +998,7 @@ const CampaignTracker = () => {
           onUpdateCampaign={(campaign) => void updateFullCampaign(campaign)}
           activeColumns={activeColumns}
           readOnly={isDetailReadOnly}
+          currentRole={currentRole}
         />
       )}
 
