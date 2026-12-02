@@ -3,7 +3,6 @@ import { useNavigate } from "react-router-dom";
 import { Search } from "lucide-react";
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
@@ -24,7 +23,7 @@ const Brands = () => {
   const navigate = useNavigate();
   const { data: brands = [], isLoading, error } = useBrands();
   const { data: currentRole } = useCurrentUserRole();
-  const isCreatorRole = currentRole === "creator";
+  const canEdit = currentRole !== undefined && currentRole !== "creator";
 
   const [search, setSearch] = useState("");
   const [dialogOpen, setDialogOpen] = useState(false);
@@ -46,7 +45,7 @@ const Brands = () => {
     setDialogOpen(true);
   };
   const openEdit = (brand: BrandWithUsage) => {
-    if (isCreatorRole) return;
+    if (!canEdit) return;
     setEditing(brand);
     setDialogOpen(true);
   };
@@ -59,7 +58,6 @@ const Brands = () => {
   return (
     <DashboardLayout title="Brands">
       <div className="space-y-6 animate-fade-in">
-        <h1 className="text-2xl font-semibold">Brands</h1>
         <div className="relative sm:w-80">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
           <Input
@@ -72,7 +70,7 @@ const Brands = () => {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
             <CardTitle>Brand directory</CardTitle>
-            {!isCreatorRole && <Button onClick={openAdd}>+ Add brand</Button>}
+            {canEdit && <Button onClick={openAdd}>+ Add brand</Button>}
           </CardHeader>
           <CardContent>
             {isLoading ? (
@@ -98,10 +96,25 @@ const Brands = () => {
                   {filtered.map((brand) => (
                     <TableRow
                       key={brand.id}
-                      className={isCreatorRole ? undefined : "cursor-pointer"}
+                      className={canEdit ? "cursor-pointer" : undefined}
                       onClick={() => openEdit(brand)}
                     >
-                      <TableCell className="font-medium">{brand.name}</TableCell>
+                      <TableCell className="font-medium">
+                        {canEdit ? (
+                          <button
+                            type="button"
+                            className="text-left hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openEdit(brand);
+                            }}
+                          >
+                            {brand.name}
+                          </button>
+                        ) : (
+                          brand.name
+                        )}
+                      </TableCell>
                       <TableCell>
                         <div>{brand.contact_name}</div>
                         {brand.contact_title && (
@@ -126,10 +139,10 @@ const Brands = () => {
                         ) : (
                           <div className="flex flex-wrap gap-1">
                             {brand.liveCampaigns.map((c) => (
-                              <Badge
+                              <button
                                 key={c.id}
-                                variant="secondary"
-                                className="cursor-pointer"
+                                type="button"
+                                className="inline-flex items-center rounded-full bg-secondary text-secondary-foreground px-2.5 py-0.5 text-xs font-semibold hover:bg-secondary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   navigate("/campaign-tracker", {
@@ -138,7 +151,7 @@ const Brands = () => {
                                 }}
                               >
                                 {liveCampaignLabel(c.title, c.creatorName)}
-                              </Badge>
+                              </button>
                             ))}
                           </div>
                         )}

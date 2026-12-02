@@ -30,7 +30,7 @@ const kelp = {
   liveCampaigns: [],
 };
 
-const state = { brands: [lumiere, kelp] as unknown[], role: "admin" as string | null };
+const state = { brands: [lumiere, kelp] as unknown[], role: "admin" as string | null | undefined };
 
 vi.mock("@/hooks/useBrands", () => ({
   useBrands: () => ({ data: state.brands, isLoading: false, error: null }),
@@ -43,7 +43,12 @@ vi.mock("@/hooks/useAgencyMembers", () => ({
   useCurrentUserRole: () => ({ data: state.role }),
 }));
 vi.mock("@/components/layout/DashboardLayout", () => ({
-  DashboardLayout: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+  DashboardLayout: ({ children, title }: { children: React.ReactNode; title: string }) => (
+    <div>
+      <h1>{title}</h1>
+      {children}
+    </div>
+  ),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock("react-router-dom", async (orig) => ({
@@ -78,7 +83,7 @@ const renderPage = () =>
 describe("Brands page", () => {
   it("renders the directory", () => {
     renderPage();
-    expect(screen.getByRole("heading", { name: "Brands" })).toBeInTheDocument();
+    expect(screen.getAllByRole("heading", { name: "Brands" })).toHaveLength(1);
     expect(screen.getByText("Lumière Skin")).toBeInTheDocument();
     expect(screen.getByText("Kelp & Co.")).toBeInTheDocument();
     expect(screen.getByText("Marketing Manager")).toBeInTheDocument();
@@ -133,6 +138,27 @@ describe("Brands page", () => {
     await waitFor(() =>
       expect(mergeMutateAsync).toHaveBeenCalledWith({ sourceId: "b-lum", targetId: "b-kelp" }),
     );
+  });
+
+  it("exposes the brand name as a focusable native button that opens the edit dialog", async () => {
+    // user-event is not installed; a native <button> gets Enter/Space activation from the browser.
+    renderPage();
+    const btn = screen.getByRole("button", { name: "Kelp & Co." });
+    expect(btn.tagName).toBe("BUTTON");
+    expect(screen.getByRole("button", { name: "TK MAX Christmas 26 · Lauren Arthurs" })).toBeInTheDocument();
+    btn.focus();
+    expect(btn).toHaveFocus();
+    fireEvent.click(btn);
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
+  it("is read-only while the role is loading", () => {
+    state.role = undefined;
+    renderPage();
+    expect(screen.queryByRole("button", { name: "+ Add brand" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Kelp & Co." })).not.toBeInTheDocument();
+    fireEvent.click(screen.getByText("Kelp & Co."));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it("is read-only for creators", () => {
