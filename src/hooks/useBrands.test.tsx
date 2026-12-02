@@ -45,6 +45,31 @@ describe("brand mutations refresh the right data", () => {
     expect(invalidatedKeys()).toEqual(expectedKeys);
   });
 
+  it.each(cases)("%s resolves only after the brand list has refetched", async (_name, useMutationHook, args) => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    let finishRefetch!: () => void;
+    const refetch = new Promise<void>((resolve) => (finishRefetch = resolve));
+    vi.spyOn(queryClient, "invalidateQueries").mockReturnValue(refetch);
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(useMutationHook, { wrapper });
+
+    let settled = false;
+    let pending!: Promise<void>;
+    await act(async () => {
+      pending = result.current.mutateAsync(args as never).then(() => void (settled = true));
+      await new Promise((r) => setTimeout(r, 20));
+    });
+    expect(settled).toBe(false);
+
+    await act(async () => {
+      finishRefetch();
+      await pending;
+    });
+    expect(settled).toBe(true);
+  });
+
   it("does not invalidate when the request fails", async () => {
     supabaseMock.setResult("brands", { error: { message: "denied" } });
     const { wrapper, invalidatedKeys } = setup();

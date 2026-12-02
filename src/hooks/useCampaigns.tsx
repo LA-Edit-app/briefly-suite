@@ -441,6 +441,8 @@ export const useCreateCampaign = () => {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'creator', data.creator_id] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'stats'] });
+      // Campaign writes can create brands and change brand usage (#58).
+      queryClient.invalidateQueries({ queryKey: ['brands'] });
       
       // Trigger notification for campaign creation
       createNotification.mutate({
@@ -489,6 +491,8 @@ export const useUpdateCampaign = () => {
       queryClient.invalidateQueries({ queryKey: ['campaign', data.id] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'creator', data.creator_id] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'stats'] });
+      // Campaign writes can create brands and change brand usage (#58).
+      queryClient.invalidateQueries({ queryKey: ['brands'] });
 
       // Trigger notification for significant campaign updates
       let notificationTitle = 'Campaign Updated';
@@ -537,6 +541,8 @@ export const useDeleteCampaign = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'stats'] });
+      // Campaign writes can create brands and change brand usage (#58).
+      queryClient.invalidateQueries({ queryKey: ['brands'] });
     },
   });
 };
@@ -559,6 +565,8 @@ export const useSyncCampaignsFromXero = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
       queryClient.invalidateQueries({ queryKey: ['campaigns', 'stats'] });
+      // Campaign writes can create brands and change brand usage (#58).
+      queryClient.invalidateQueries({ queryKey: ['brands'] });
     },
   });
 };

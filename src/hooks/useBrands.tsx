@@ -80,9 +80,9 @@ export const useCreateBrand = () => {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['brands'] });
-    },
+    // Returned so mutateAsync resolves once the brand list has refetched
+    // (a new brand is then in the list before the picker selects it).
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['brands'] }),
   });
 };
 
@@ -103,11 +103,13 @@ export const useUpdateBrand = () => {
       if (error) throw error;
       return data;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['brands'] });
-      // Campaigns display their brand's name.
-      queryClient.invalidateQueries({ queryKey: ['campaigns'] });
-    },
+    // Returned so mutateAsync resolves once the lists have refetched.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['brands'] }),
+        // Campaigns display their brand's name.
+        queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+      ]),
   });
 };
 
@@ -119,9 +121,7 @@ export const useDeleteBrand = () => {
       const { error } = await supabase.from('brands').delete().eq('id', id);
       if (error) throw error;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['brands'] });
-    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['brands'] }),
   });
 };
 
@@ -139,9 +139,10 @@ export const useMergeBrands = () => {
       if (error) throw error;
       return data ?? 0;
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['brands'] });
-      queryClient.invalidateQueries({ queryKey: ['campaigns'] });
-    },
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['brands'] }),
+        queryClient.invalidateQueries({ queryKey: ['campaigns'] }),
+      ]),
   });
 };

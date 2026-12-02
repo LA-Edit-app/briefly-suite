@@ -1,6 +1,6 @@
 import type React from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { hasEq, supabaseMock } from "@/test/supabaseMock";
 import { useAgencyId } from "./useDatabase";
@@ -8,14 +8,22 @@ import {
   useActiveCampaignsPerCreator,
   useCampaigns,
   useCampaignStats,
+  useCreateCampaign,
   useCreatorCampaigns,
+  useDeleteCampaign,
   useRecentCampaigns,
+  useSyncCampaignsFromXero,
   useRevenueByMonth,
   useUpcomingCampaignEvents,
+  useUpdateCampaign,
 } from "./useCampaigns";
 
 vi.mock("@/integrations/supabase/client", async () => ({
   supabase: (await import("@/test/supabaseMock")).supabaseMock.client,
+}));
+
+vi.mock("./useNotifications", () => ({
+  useCreateNotification: () => ({ mutate: vi.fn() }),
 }));
 
 // Every hook that lists campaigns for the dashboard, tracker or calendar (#22).
@@ -96,5 +104,33 @@ describe("campaign events use the campaign title", () => {
 
     await waitFor(() => expect(result.current.data).toHaveLength(1));
     expect(result.current.data?.[0]).toMatchObject({ title: "Zara Spring", brand: "Zara", type: "launch" });
+  });
+});
+
+// Campaign writes can create brands (the brand trigger) and change a brand's
+// campaign count and live campaigns, so the brand list must refresh (#58).
+describe("campaign mutations refresh the brand list", () => {
+  beforeEach(() => supabaseMock.reset());
+
+  const cases: Array<[string, () => { mutateAsync: (args: never) => Promise<unknown> }, unknown]> = [
+    ["useCreateCampaign", useCreateCampaign, { creator_id: "cr1", brand: "Zara", title: "Zara" }],
+    ["useUpdateCampaign", useUpdateCampaign, { id: "c1", updates: { title: "Zara Spring" } }],
+    ["useDeleteCampaign", useDeleteCampaign, "c1"],
+    ["useSyncCampaignsFromXero", useSyncCampaignsFromXero, {}],
+  ];
+
+  it.each(cases)("%s invalidates brands", async (_name, useMutationHook, args) => {
+    supabaseMock.setResult("campaigns", { data: { id: "c1", creator_id: "cr1", title: "Zara" } });
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    const { result } = renderHook(useMutationHook, {
+      wrapper: ({ children }: { children: React.ReactNode }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
+    });
+
+    await act(() => result.current.mutateAsync(args as never));
+
+    expect(invalidate.mock.calls.map(([filters]) => filters?.queryKey)).toContainEqual(["brands"]);
   });
 });
