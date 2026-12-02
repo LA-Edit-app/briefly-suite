@@ -20,7 +20,9 @@ import {
 import { Search, ChevronLeft } from "lucide-react";
 import { useCreateCampaign } from "@/hooks/useCampaigns";
 import type { ColumnDefinition } from "@/hooks/useColumnSchemas";
-import { SYSTEM_COLUMN_KEYS } from "@/hooks/useColumnSchemas";
+import { SYSTEM_COLUMN_KEYS, DEFAULT_COLUMNS } from "@/hooks/useColumnSchemas";
+import { BrandSelect } from "@/components/brands/BrandSelect";
+import { validateCampaignTitle } from "@/lib/campaignTitle";
 import type { Creator } from "@/data/campaignTrackerData";
 import { DatePickerCell } from "@/components/campaign-tracker/DatePickerCell";
 import { toast } from "sonner";
@@ -90,6 +92,15 @@ export const CreateCampaignDialog = ({
     currency: "GBP",
     complete: "Pending",
   });
+  const [brandId, setBrandId] = useState<string | null>(null);
+
+  // Brand is required, so it is shown even if the schema marks it inactive.
+  const formColumns = activeColumns.some((c) => c.key === "brand")
+    ? activeColumns
+    : [
+        ...activeColumns,
+        ...DEFAULT_COLUMNS.filter((c) => c.key === "brand").map((c) => ({ ...c, order: 1 })),
+      ].sort((a, b) => a.order - b.order);
 
   // Sync state whenever the dialog opens/closes or the preselected creator changes
   useEffect(() => {
@@ -103,6 +114,7 @@ export const CreateCampaignDialog = ({
       }
       setCreatorSearch("");
       setValues({ currency: "GBP", complete: "Pending" });
+      setBrandId(null);
     }
   }, [open, preselectedCreatorId]);
 
@@ -127,14 +139,19 @@ export const CreateCampaignDialog = ({
       toast.error("Please select a creator");
       return;
     }
-    if (!values.brand?.trim()) {
+    const titleError = validateCampaignTitle(values.title);
+    if (titleError) {
+      toast.error(titleError);
+      return;
+    }
+    if (!brandId) {
       toast.error("Brand is required");
       return;
     }
 
     // Collect custom (non-system) column values
     const customFields: Record<string, Json> = {};
-    for (const col of activeColumns) {
+    for (const col of formColumns) {
       if (!SYSTEM_COLUMN_KEYS.has(col.key) && values[col.key] !== undefined && values[col.key] !== "") {
         customFields[col.key] =
           col.type === "number" || col.type === "currency"
@@ -146,7 +163,8 @@ export const CreateCampaignDialog = ({
     try {
       await createCampaign.mutateAsync({
         creator_id: selectedCreatorId,
-        brand: values.brand.trim(),
+        title: values.title.trim(),
+        brand_id: brandId,
         launch_date: values.launchDate || null,
         activity: values.activity || null,
         live_date: values.liveDate || null,
@@ -191,6 +209,15 @@ export const CreateCampaignDialog = ({
       .filter((opt) => opt.value != null && opt.value !== "");
 
     switch (col.type) {
+      case "brand":
+        return (
+          <BrandSelect
+            value={brandId}
+            onChange={(id) => setBrandId(id)}
+            canCreate
+          />
+        );
+
       case "select":
         return (
           <Select
@@ -411,7 +438,7 @@ export const CreateCampaignDialog = ({
             {/* Fields grid */}
             <div className="overflow-y-auto flex-1 min-h-0 pr-1">
               <div className="grid grid-cols-2 gap-x-5 gap-y-3 py-1">
-                {activeColumns.map((col) => (
+                {formColumns.map((col) => (
                   <div
                     key={col.key}
                     className={`space-y-1.5 ${col.width === "wide" ? "col-span-2" : ""}`}

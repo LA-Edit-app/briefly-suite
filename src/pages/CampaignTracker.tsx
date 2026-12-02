@@ -45,6 +45,8 @@ import { errorMessage } from "@/lib/errors";
 import { IMPORT_TEMPLATE_HEADERS, parseImportRow } from "@/lib/campaignImport";
 import { formatMoney } from "@/lib/currency";
 import { canViewAllCampaigns } from "@/lib/roles";
+import { validateCampaignTitle } from "@/lib/campaignTitle";
+import { BrandSelect } from "@/components/brands/BrandSelect";
 
 const statusOptions = [
   { value: "Pending", label: "Pending" },
@@ -320,7 +322,17 @@ const CampaignTracker = () => {
 
     const updates: Record<string, string | number | boolean | null> = {};
 
-    if (field === "brand") updates.brand = value;
+    // Never send `brand` text: the database treats a changed brand text as "move to the brand
+    // with that name". Brand changes go through brand_id only.
+    if (field === "brandId") updates.brand_id = value;
+    if (field === "title") {
+      const titleError = validateCampaignTitle(value);
+      if (titleError) {
+        toast.error(titleError);
+        return;
+      }
+      updates.title = value.trim();
+    }
     if (field === "launchDate") updates.launch_date = value || null;
     if (field === "activity") updates.activity = value || null;
     if (field === "liveDate") updates.live_date = value || null;
@@ -360,7 +372,8 @@ const CampaignTracker = () => {
       await updateCampaignMutation.mutateAsync({
         id: String(updatedCampaign.id),
         updates: {
-          brand: updatedCampaign.brand,
+          brand_id: updatedCampaign.brandId,
+          title: updatedCampaign.title.trim(),
           launch_date: updatedCampaign.launchDate || null,
           activity: updatedCampaign.activity || null,
           live_date: updatedCampaign.liveDate || null,
@@ -395,20 +408,9 @@ const CampaignTracker = () => {
     setDetailModalOpen(true);
   };
 
-  const addNewRow = async () => {
+  const addNewRow = () => {
     if (!selectedCreator) return;
-
-    try {
-      await createCampaign.mutateAsync({
-        creator_id: selectedCreator.id,
-        brand: "Untitled Campaign",
-        currency: "GBP",
-        campaign_status: "pending",
-      });
-      toast.success("New row added");
-    } catch (mutationError) {
-      toast.error(errorMessage(mutationError) || "Failed to add campaign");
-    }
+    setIsCreateCampaignOpen(true);
   };
 
   const deleteRow = async (id: string | number) => {
@@ -805,10 +807,26 @@ const CampaignTracker = () => {
                       const customVal = campaign.custom_fields?.[col.key] ?? "";
 
                       switch (col.key) {
+                        case "title":
+                          return (
+                            <TableCell key={col.key} className="font-medium">
+                              <EditableCell value={campaign.title} onChange={(v) => void updateCampaign(campaign.id, "title", v)} displayClassName="font-medium text-foreground" readOnly={isCreatorRole} />
+                            </TableCell>
+                          );
                         case "brand":
                           return (
                             <TableCell key={col.key} className="font-medium">
-                              <EditableCell value={campaign.brand} onChange={(v) => void updateCampaign(campaign.id, "brand", v)} displayClassName="font-medium text-foreground" readOnly={isCreatorRole} />
+                              {isCreatorRole ? (
+                                <span className="font-medium text-foreground">{campaign.brand}</span>
+                              ) : (
+                                <BrandSelect
+                                  compact
+                                  canCreate={!isCreatorRole}
+                                  value={campaign.brandId}
+                                  fallbackLabel={campaign.brand}
+                                  onChange={(brandId) => void updateCampaign(campaign.id, "brandId", brandId)}
+                                />
+                              )}
                             </TableCell>
                           );
                         case "launchDate":

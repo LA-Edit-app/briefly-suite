@@ -25,7 +25,9 @@ const parseCampaignDate = (raw: string): string | null => {
 };
 
 type Campaign = Database['public']['Tables']['campaigns']['Row'];
-type CampaignInsert = Database['public']['Tables']['campaigns']['Insert'];
+type CampaignInsertRow = Database['public']['Tables']['campaigns']['Insert'];
+// `brand` is optional: when brand_id is given the database fills the brand text from it.
+type CampaignInsert = Omit<CampaignInsertRow, 'brand'> & { brand?: string };
 type CampaignUpdate = Database['public']['Tables']['campaigns']['Update'];
 
 interface CampaignWithRelations extends Campaign {
@@ -420,7 +422,7 @@ export const useCreateCampaign = () => {
           ...campaign,
           agency_id: campaign.agency_id ?? agencyId ?? undefined,
           created_by: campaign.created_by ?? user?.id ?? undefined,
-        })
+        } as CampaignInsertRow)
         .select(`
           *,
           creators (

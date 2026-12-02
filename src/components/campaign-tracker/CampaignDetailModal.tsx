@@ -36,7 +36,9 @@ import { formatDistanceToNow } from "date-fns";
 import { toast } from "sonner";
 import type { CampaignData, ContentItem, Creator, CampaignComment, CampaignAttachment } from "@/data/campaignTrackerData";
 import type { ColumnDefinition } from "@/hooks/useColumnSchemas";
-import { SYSTEM_COLUMN_KEYS } from "@/hooks/useColumnSchemas";
+import { SYSTEM_COLUMN_KEYS, DEFAULT_COLUMNS } from "@/hooks/useColumnSchemas";
+import { BrandSelect } from "@/components/brands/BrandSelect";
+import { validateCampaignTitle } from "@/lib/campaignTitle";
 import { DatePickerCell } from "@/components/campaign-tracker/DatePickerCell";
 import { useUpdateCampaign } from "@/hooks/useCampaigns";
 import { useProfile } from "@/hooks/useDatabase";
@@ -104,7 +106,7 @@ interface CampaignDetailModalProps {
 
 function campaignToValues(campaign: CampaignData): Record<string, string> {
   const base: Record<string, string> = {
-    brand: campaign.brand ?? "",
+    title: campaign.title ?? "",
     launchDate: campaign.launchDate ?? "",
     activity: campaign.activity ?? "",
     liveDate: campaign.liveDate ?? "",
@@ -131,7 +133,11 @@ function campaignToValues(campaign: CampaignData): Record<string, string> {
   return base;
 }
 
-function valuesToCampaignUpdates(values: Record<string, string>, activeColumns: ColumnDefinition[]) {
+function valuesToCampaignUpdates(
+  values: Record<string, string>,
+  brandId: string | null,
+  activeColumns: ColumnDefinition[],
+) {
   const customFields: Record<string, Json> = {};
   for (const col of activeColumns) {
     if (!SYSTEM_COLUMN_KEYS.has(col.key) && values[col.key] !== undefined && values[col.key] !== "") {
@@ -143,7 +149,10 @@ function valuesToCampaignUpdates(values: Record<string, string>, activeColumns: 
   }
 
   return {
-    brand: values.brand ?? "",
+    // Never send `brand` text: the database would read a changed brand text as "move to the brand
+    // with that name". The brand is changed through brand_id only.
+    brand_id: brandId,
+    title: (values.title ?? "").trim(),
     launch_date: values.launchDate || null,
     activity: values.activity || null,
     live_date: values.liveDate || null,
@@ -185,6 +194,8 @@ export const CampaignDetailModal = ({
   const { data: agencyId } = useAgencyId();
 
   const [values, setValues] = useState<Record<string, string>>({});
+  const [brandId, setBrandId] = useState<string | null>(null);
+  const [brandName, setBrandName] = useState("");
   const [comments, setComments] = useState<CampaignComment[]>([]);
   const [attachments, setAttachments] = useState<CampaignAttachment[]>([]);
   const [newComment, setNewComment] = useState("");
@@ -203,6 +214,8 @@ export const CampaignDetailModal = ({
   useEffect(() => {
     if (campaign) {
       setValues(campaignToValues(campaign));
+      setBrandId(campaign.brandId);
+      setBrandName(campaign.brand ?? "");
       setComments(campaign.campaign_comments ?? []);
       setAttachments(campaign.campaign_attachments ?? []);
     }
@@ -217,22 +230,35 @@ export const CampaignDetailModal = ({
   const setValue = (key: string, value: string) =>
     setValues((prev) => ({ ...prev, [key]: value }));
 
+  // Title and brand are required, so they are shown even if the schema marks them inactive.
+  const detailColumns = [
+    ...activeColumns,
+    ...DEFAULT_COLUMNS.filter((d) => (d.key === "title" || d.key === "brand") && !activeColumns.some((c) => c.key === d.key)),
+  ].sort((a, b) => a.order - b.order);
+
   // ── Save details ──────────────────────────────────────────────────────────
 
   const handleSave = async () => {
-    if (!values.brand?.trim()) {
+    const titleError = validateCampaignTitle(values.title);
+    if (titleError) {
+      toast.error(titleError);
+      return;
+    }
+    if (!brandId) {
       toast.error("Brand is required");
       return;
     }
     try {
       await updateCampaign.mutateAsync({
         id: String(campaign.id),
-        updates: valuesToCampaignUpdates(values, activeColumns),
+        updates: valuesToCampaignUpdates(values, brandId, activeColumns),
       });
       // Propagate the updated local state back to the parent
       onUpdateCampaign({
         ...campaign,
-        brand: values.brand,
+        title: values.title.trim(),
+        brandId,
+        brand: brandName,
         launchDate: values.launchDate ?? "",
         activity: values.activity ?? "",
         liveDate: values.liveDate ?? "",
@@ -388,6 +414,21 @@ export const CampaignDetailModal = ({
       .filter((opt) => opt.value != null && opt.value !== "");
 
     switch (col.type) {
+      case "brand":
+        return readOnly ? (
+          <p className="h-9 flex items-center text-sm text-foreground">{brandName}</p>
+        ) : (
+          <BrandSelect
+            value={brandId}
+            fallbackLabel={brandName}
+            canCreate
+            onChange={(id, name) => {
+              setBrandId(id);
+              setBrandName(name);
+            }}
+          />
+        );
+
       case "select":
         return (
           <Select
@@ -471,8 +512,10 @@ export const CampaignDetailModal = ({
     <Dialog open={open} onOpenChange={onOpenChange}>
         <DialogContent className="max-w-2xl max-h-[90vh] flex flex-col">
           <DialogHeader>
-            <DialogTitle className="text-xl font-bold">{campaign.brand}</DialogTitle>
-            <p className="text-sm text-muted-foreground">{creator.name}</p>
+            <DialogTitle className="text-xl font-bold">{campaign.title}</DialogTitle>
+            <p className="text-sm text-muted-foreground">
+              {campaign.brand} · {creator.name}
+            </p>
           </DialogHeader>
 
           <Tabs defaultValue="details" className="flex-1 min-h-0 flex flex-col">
@@ -491,7 +534,7 @@ export const CampaignDetailModal = ({
               {/* ── Details tab ─────────────────────────────────────────── */}
               <TabsContent value="details" className="m-0">
                 <div className="grid grid-cols-2 gap-x-5 gap-y-3 py-1">
-                  {activeColumns.map((col) => (
+                  {detailColumns.map((col) => (
                     <div
                       key={col.key}
                       className={`space-y-1.5 ${col.width === "wide" ? "col-span-2" : ""}`}
