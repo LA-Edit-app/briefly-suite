@@ -442,4 +442,25 @@ END $$;
 
 reset role;
 
+-- 18. agency_delete_cascades: as the owner role, deleting agency A must
+--     succeed while A still has campaigns linked to A's brands (agencies
+--     cascade to both brands and campaigns), and leave nothing behind.
+DO $$
+DECLARE
+  v_agency uuid := current_setting('dryrun.agency_a')::uuid;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.campaigns c
+                 JOIN public.brands b ON b.id = c.brand_id
+                 WHERE c.agency_id = v_agency AND b.agency_id = v_agency) THEN
+    RAISE EXCEPTION 'CHECK FAILED: agency_delete_cascades (setup: no linked campaigns in A)';
+  END IF;
+
+  DELETE FROM public.agencies WHERE id = v_agency;
+
+  IF EXISTS (SELECT 1 FROM public.brands WHERE agency_id = v_agency)
+     OR EXISTS (SELECT 1 FROM public.campaigns WHERE agency_id = v_agency) THEN
+    RAISE EXCEPTION 'CHECK FAILED: agency_delete_cascades (rows left behind)';
+  END IF;
+END $$;
+
 select 'ALL CHECKS PASSED' as result;
