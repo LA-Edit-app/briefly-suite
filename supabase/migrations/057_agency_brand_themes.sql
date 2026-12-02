@@ -1,5 +1,5 @@
 -- ============================================================
--- Migration 056: Agency colour themes (issue #48)
+-- Migration 057: Agency colour themes (issue #48)
 -- brand_themes holds Briefly's built-in themes (agency_id NULL, read-only
 -- in the app) and themes each agency saves for itself (agency_id set).
 -- An agency points at one theme (theme_id); NULL = the default theme.
