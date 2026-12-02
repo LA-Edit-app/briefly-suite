@@ -28,6 +28,19 @@ describe("brand helpers (#58)", () => {
     ).toBe('A brand called "Zara" already exists.');
   });
 
+  it("explains deleting a brand still used by campaigns", () => {
+    expect(brandNameError({ code: "23503", message: "fk" }, "Zara")).toBe(
+      "This brand is still used by campaigns. Use Merge into… to move them to another brand.",
+    );
+  });
+
+  it("explains the placeholder-name check", () => {
+    expect(brandNameError({ code: "23514", message: "x" }, "untitled campaign")).toBe("Choose a real brand name.");
+    expect(
+      brandNameError(new Error('new row violates check constraint "brands_name_not_placeholder"'), "x"),
+    ).toBe("Choose a real brand name.");
+  });
+
   it("passes other brand errors through", () => {
     expect(brandNameError(new Error("permission denied"), "Zara")).toBe("permission denied");
   });

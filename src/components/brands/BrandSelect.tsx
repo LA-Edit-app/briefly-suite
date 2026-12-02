@@ -12,7 +12,7 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { useBrands, useCreateBrand } from "@/hooks/useBrands";
-import { brandNameError, normalizeBrandName } from "@/lib/brands";
+import { brandNameError, isPlaceholderBrand, normalizeBrandName } from "@/lib/brands";
 import { cn } from "@/lib/utils";
 
 interface BrandSelectProps {
@@ -51,7 +51,7 @@ export function BrandSelect({
   const needle = normalizeBrandName(search);
   const filtered = brands.filter((b) => normalizeBrandName(b.name).includes(needle));
   const exact = brands.some((b) => normalizeBrandName(b.name) === needle);
-  const showAdd = isSuccess && canCreate && typed !== "" && !exact;
+  const showAdd = isSuccess && canCreate && !isPlaceholderBrand(typed) && !exact;
 
   const handleOpenChange = (next: boolean) => {
     setOpen(next);

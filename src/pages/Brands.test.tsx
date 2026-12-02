@@ -123,6 +123,15 @@ describe("Brands page", () => {
     expect(await screen.findByText('A brand called "tk max" already exists.')).toBeInTheDocument();
   });
 
+  it("rejects the placeholder name without saving", async () => {
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: "+ Add brand" }));
+    fireEvent.change(screen.getByLabelText("Brand name"), { target: { value: "Untitled campaign" } });
+    fireEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(await screen.findByText("Choose a real brand name.")).toBeInTheDocument();
+    expect(createMutateAsync).not.toHaveBeenCalled();
+  });
+
   it("merges a brand into another", async () => {
     mergeMutateAsync.mockResolvedValue(2);
     renderPage();

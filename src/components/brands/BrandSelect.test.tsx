@@ -67,6 +67,12 @@ describe("BrandSelect", () => {
     expect(screen.queryByText(/\+ Add/)).not.toBeInTheDocument();
   });
 
+  it("does not offer + Add for the placeholder name", () => {
+    open();
+    type(" Untitled Campaign ");
+    expect(screen.queryByText(/\+ Add/)).not.toBeInTheDocument();
+  });
+
   it("hides + Add when canCreate is false", () => {
     open(false);
     type("Lidl");

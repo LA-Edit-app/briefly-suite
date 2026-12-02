@@ -17,7 +17,7 @@ import {
   useUpdateBrand,
   type BrandWithUsage,
 } from "@/hooks/useBrands";
-import { brandNameError, campaignsCountLabel } from "@/lib/brands";
+import { PLACEHOLDER_BRAND_MESSAGE, brandNameError, campaignsCountLabel, isPlaceholderBrand } from "@/lib/brands";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -62,6 +62,9 @@ export function BrandDialog({ open, onOpenChange, brand, onMerge }: BrandDialogP
     let invalid = false;
     if (!trimmedName) {
       setNameError("Brand name is required");
+      invalid = true;
+    } else if (isPlaceholderBrand(trimmedName)) {
+      setNameError(PLACEHOLDER_BRAND_MESSAGE);
       invalid = true;
     }
     if (trimmedEmail && !EMAIL_RE.test(trimmedEmail)) {
